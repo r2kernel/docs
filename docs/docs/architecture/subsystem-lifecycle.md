@@ -190,6 +190,27 @@ This separation matters during development. A direct-run subsystem can be
 while its resource lease remains active. A stale session can be replaced without
 silently stealing the identity of a live subsystem.
 
+### Reserved subsystem names
+
+Since 1.0.2, Control reserves `r2kernel-control-local` and all names beginning
+with `r2kernel-control-local-` for its own requests. The transport context
+prefixes `__r2kernel_authority_` and `__r2kernel_host_` are also reserved.
+Control and the SDKs ignore surrounding Unicode White_Space characters for
+these checks. Similar names such as `r2kernel-control-locality` remain
+available. The SDKs preserve the original bytes of accepted names.
+
+The rule applies to managed and unmanaged subsystems on registration,
+re-registration and authenticated status updates, including the first
+heartbeat after Control restarts. Control rejects a reserved name with
+`status: error`, `error_code: reserved_name` and `retryable: false`.
+It also excludes these names from peer registrations used for routing and binding.
+
+Before upgrading, check subsystem names and binding references. Rename any
+reserved subsystem and update its references, then restart the process.
+An older SDK may keep retrying until it is stopped. Starting with 1.0.2,
+a permanent registration refusal stops automatic registration attempts
+until restart. Ordinary loss of registration still triggers recovery.
+
 ## Related Pages
 
 - [Subsystem Binding Model](../concepts/subsystem-binding-model.md)

@@ -30,6 +30,9 @@ All role classes inherit the common `Subsystem` behavior.
 | Declared components | `declared_components` property | `declared_components()` | Public `component.*` contracts of provided interfaces |
 | Declared runtime endpoints | `declared_runtime_endpoints(endpoint_kind)` | `declared_runtime_endpoints(endpoint_kind)` (sorted) | Endpoints of one kind (`publishes`, `subscribes`, `controls`, `procedures`, `operations`) that the manifest and spec contracts allow this subsystem to register |
 
+Choose a name outside the [reserved subsystem names](../architecture/subsystem-lifecycle.md#reserved-subsystem-names).
+Control checks the name on registration and when decoding an SDK request.
+
 The manifest models (`SubsystemManifest`, `InterfaceDeclaration`,
 `ExportDeclaration`, the `Spatial*` declarations, `BindingReference`,
 `BoundInterface`, `DeploymentManifest` with `resolve(consumer, requirement,
@@ -433,6 +436,13 @@ While a Control, Procedure or Operation callback runs, the SDK exposes the
 manager-verified transport authority of that request. No name declared by the
 SDK or carried in application data is authenticated.
 
+Control uses `r2kernel-control-local` for its own console and API requests.
+The label identifies a route. It supplies no operator identity or permission.
+For privileged actions, require authenticated caller information and check
+the permission for the requested action. Deny the request if either is missing.
+An absent Control source authority alone cannot distinguish a local SDK call
+from a console or API request.
+
 | Purpose | Python | C++ |
 | --- | --- | --- |
 | Control source authority | `current_control_source_authority()` on the `Subsystem`, or `context.source_authority` | free function `r2kernel::wrapper::current_control_source_authority()` (`std::optional<ControlSourceAuthority>`) |
@@ -800,10 +810,15 @@ deployment manifest loader also reads them to scope a package's
   queue depth and entry slot count), the publisher continues its Event
   generation, so subscribers receive exactly the Events published after the
   re-registration. On a changed allocation the generation starts again at 0.
-  The first attempt runs in the heartbeat that found the failure. After a failed
-  attempt, the next one is due 1 s, 2 s, and then every 4 s later, and it runs
-  in the first heartbeat after that time. Each failed attempt is logged at
-  error level, and the subsystem keeps trying while it runs. Control accepts
+  The first attempt runs in the heartbeat that found the failure. If Control
+  explicitly marks a registration error with the boolean `retryable: false`,
+  the SDK logs the refusal and stops automatic re-registration. Correct the
+  configuration and restart the subsystem process. In Python, create a new
+  subsystem instance if the process stays up. The same refusal at startup ends
+  the first registration immediately. For other failures, the next attempt
+  is due 1 s, 2 s, and then every 4 s later, and it runs in the first
+  heartbeat after that time. Each failed attempt is logged at error level.
+  Control accepts
   the lease only when the resource broker proves that the process is a member
   of it. Self-bindings are not requested again (call `bind_requirement` again,
   for example from `on_start`). If Control serves a different Event
@@ -811,7 +826,10 @@ deployment manifest loader also reads them to scope a package's
   example with `resource_service.mode: disabled`), the subsystem registers again
   but logs that its Event publications and subscriptions cannot be restored
   until the process restarts.
-- A lifecycle change (`fault()`, `degrade()`, `pause()`, a transition that
+- After a permanent registration refusal, the SDK suspends heartbeat status
+  updates and lifecycle status notifications for the refused registration.
+  A lifecycle change cannot restart registration.
+- During normal operation, a lifecycle change (`fault()`, `degrade()`, `pause()`, a transition that
   Control requests, ...) sends one status update. It never waits for a
   re-registration and never starts one. This holds in the Python SDK, and in
   the C++ SDK with the native `R2KernelClient`. The update is left to the next

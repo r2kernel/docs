@@ -341,10 +341,12 @@ session identity together.
   and C++ SDKs register again on these reasons: a starting subsystem retries
   within its startup retry bound (`R2KERNEL_STARTUP_RETRY_COUNT` attempts,
   default 20, `R2KERNEL_STARTUP_RETRY_DELAY_MS` apart, default 100 ms), and a
-  running one retries from its heartbeat. At startup the Python SDK also
-  retries a failed exchange within that bound and fails the start at once on
-  any other refusal; the C++ SDK retries every failed exchange and every error
-  reply within that bound
+  running one retries from its heartbeat. Both SDKs stop on a registration
+  error with an explicit boolean `retryable: false`, including
+  [reserved names](../architecture/subsystem-lifecycle.md#reserved-subsystem-names).
+  At startup both retry a failed exchange within that bound. Python fails
+  immediately on other refusals. C++ retries the remaining error replies
+  within the same bound.
 - a different session with the same subsystem name is rejected while the
   previous session is still active
 - late shutdown messages from an old session cannot remove the current session
