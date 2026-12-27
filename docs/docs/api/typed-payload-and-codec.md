@@ -141,7 +141,7 @@ payload = codec.encode({"value": 42})
 assert codec.decode(payload) == {"value": 42}
 ```
 
-The public SDK distribution supports Python and C++. Raw Event/Control byte
+The public SDK distribution supports Python, C++ and Rust. Raw Event/Control byte
 APIs retain explicit byte semantics. Native endpoint code must honor the
 declared payload type, owned response storage and timed execution-report
 contract.

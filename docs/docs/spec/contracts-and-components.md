@@ -1,12 +1,14 @@
 # Contracts And Components
 
-R2Kernel uses two primitive public spec families and one compatibility bundle.
+R2Kernel defines messages, API endpoints and compatibility bundles. Apps can
+also declare [Platform Actions](platform-actions.md) on a single platform binding.
 
 | Family | Owns | Example |
 | --- | --- | --- |
 | `msg.*` | payload datatype and field layout | `msg.core.spatial.v1/Pose` |
 | `api.*` | Event, Control, Procedure, and Operation endpoints | `api.locomotion.velocity.v1` |
 | `component.*` | replacement-compatible bundle of required APIs | `component.mobile_base.v1` |
+| `action.*` | versioned behavior available through `api.platform.v1` | `action.material.transfer.v1` |
 
 The runtime envelope is not a fourth public payload family. R2Kernel adds identity,
 transport timing, execution timing, status, and lifecycle metadata around typed
@@ -52,12 +54,15 @@ treated as a device behind its gateway.
 Official `gateway` and `component` provides must resolve to the installed
 public R2Kernel dictionary. This protects replacement compatibility.
 
+[Gateway Device Contracts](gateway-device-contracts.md) says which public contract a
+device gets.
+
 Product-specific behavior can be package-local when no stable public semantic
 standard exists. The cleaner tutorial does not need such a contract for trash
-disposal: its `trash_disposal` export is a platform-local alias for the standard
-`api.actuation.trigger.v1` contract, implemented by the standard
-`component.trigger_actuator.v1` component surface. The component keeps
-its configured incinerator channel and raw digital-output binding private.
+disposal: its incinerator component implements the standard
+`component.trigger_actuator.v1` surface with `api.actuation.trigger.v1`. The
+component keeps its configured incinerator channel and raw digital-output binding
+private.
 
 ## Source Of Truth
 

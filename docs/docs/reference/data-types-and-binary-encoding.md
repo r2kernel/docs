@@ -20,6 +20,7 @@ Important public families include the following.
 - `msg.core.common.result.v1`
 - `msg.actuator.servo.v1`
 - `msg.motion.articulated.v1`
+- `msg.motion.articulated.power.v1`, `msg.motion.controlled_stop.v1`
 - `msg.motion.manipulator.v1`
 - `msg.locomotion.velocity.v1`
 - `msg.locomotion.mobile_base.v1`, `msg.locomotion.mobile_base.v2` (`Odometry` only)
@@ -29,15 +30,16 @@ Important public families include the following.
 - `msg.visual.v1`
 - `msg.sensor.depth.v1`
 - `msg.sensor.camera.v1`, `msg.sensor.rgbd.v1`
-- `msg.sensor.radar.v1`, `msg.sensor.gnss.v1`
+- `msg.sensor.radar.v1`, `msg.sensor.radar4d.v1` (preview), `msg.sensor.gnss.v1`, `msg.sensor.imu.v1`
 - `msg.sensor.lidar.v1`, `msg.sensor.pointcloud.v1`
-- `msg.io.digital.timed_output.v1`
+- `msg.io.digital.timed_output.v1`, `msg.io.analog.timed_output.v1`, `msg.io.input.v1`
+- `msg.actuator.thruster.v1`
 - `msg.localization.v1`
 - `msg.mapping.v1`
 - `msg.navigation.v1`
 - `msg.perception.v1`
 
-Simple channel-addressed digital and analog IO requests reuse generic indexed wrappers from `msg.core.common.primitive.v1`. Only the timed digital-output Control has its own family, `msg.io.digital.timed_output.v1`, for its cycle request and response.
+Simple channel-addressed digital and analog IO requests reuse generic indexed wrappers from `msg.core.common.primitive.v1`. The Controls for inputs and held outputs have their own families for their cycle requests and responses.
 
 ## Encoding Rules
 

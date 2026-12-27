@@ -26,6 +26,7 @@ custom prefixes use the same shape under the selected installation directory.
 | `<prefix>/etc` | service identity policy written by service registration |
 | `<prefix>/management-tls` | Console HTTPS material (`root:r2kernel`, `0750`) |
 | `<prefix>/.r2kernel-prefix` | ownership marker of an R2Kernel prefix |
+| `<prefix>/.runtime-update-*` | working directory of a running or interrupted installation, removed by the next one |
 | `<prefix>/bin/r2kernel-uninstall` | uninstaller for service links and the R2Kernel-managed entries of the prefix |
 
 ## Compatibility Links
@@ -64,7 +65,10 @@ Product installs into a protected prefix can register these five system services
 
 Runtime sockets normally live under `/run/r2kernel`. Product installs prepare that
 directory for the `r2kernel` group so non-root SDK processes can use the runtime
-boundary without opening arbitrary device or network paths.
+boundary without opening arbitrary device or network paths. After an orderly stop,
+`resourced.sock.lease-ends.json` in this directory tells the next
+`r2kernel-resourced` process why the leases ended; that process reads it once and
+removes it.
 
 ## Related Pages
 

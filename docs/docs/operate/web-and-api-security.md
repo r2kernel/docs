@@ -190,7 +190,8 @@ Roles are enforced by protected Host Control routes when security is enabled.
 | `operator` | viewer access plus Control WebSocket and managed package instance lifecycle operations |
 | `admin` | operator access plus configuration writes, package install/removal, security management, and runtime apply/restart |
 
-Unknown roles authenticate but do not satisfy protected mutating operations.
+Unknown roles authenticate but do not satisfy protected mutating operations. A
+key without a `role` has the `admin` role, so write the role of every key.
 
 ## Web Login
 
@@ -217,6 +218,10 @@ administrator entry switches to the configured Control user for this operation;
 it does not relax credential-file ownership checks. For an unmanaged installation,
 run it as the credential-store owner. After local CLI recovery, restart Control to
 revoke existing browser sessions. HTTP password changes revoke sessions directly.
+
+Control does not limit the number of failed login attempts. Use a long random
+password, and restrict who can reach the Console with the listener address or a
+firewall. A reverse proxy on the same host can add a limit.
 
 Credential writes and policy configuration writes are separate capabilities.
 Managed native service installation prepares both private stores for the Control

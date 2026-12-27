@@ -4,7 +4,7 @@ R2Kernel™ is a project of Librerobotics™ and uses a split distribution model
 
 - **Entry repository**: installer bootstrap, source-checkout manifest, and
   release metadata
-- **SDK repository**: public Python and C++ SDK source, public specs, tutorials,
+- **SDK repository**: public Python, C++ and Rust SDK source, public specs, tutorials,
   tutorial support code, retained transport fixtures, and required public headers
 - **Docs site**: published product, integration, operation, and reference
   documentation
@@ -23,7 +23,7 @@ whether explicit acceptance is required.
 | Payload | License boundary |
 | --- | --- |
 | R2Kernel runtime | R2Kernel Runtime License; acceptance required |
-| R2Kernel Python and C++ SDKs | SDK source Apache-2.0; the bundled `libr2kernel_comm` binary is under the R2Kernel Runtime License until its source is published |
+| R2Kernel Python, C++ and Rust SDKs | SDK source Apache-2.0; the bundled `libr2kernel_comm` binary is under the R2Kernel Runtime License until its source is published |
 | Public specs, tutorials, demo source, and documentation | Apache-2.0, except identified third-party material |
 | Bundled third-party software | license stated in Open Source Notices |
 | Download processing | R2Kernel Download Notice |
@@ -139,7 +139,7 @@ The public source payloads are split by role.
 | Repository | Public content |
 | --- | --- |
 | `r2kernel` | generated release README, installer bootstrap, source-checkout manifest, and release metadata |
-| `r2kernel-sdk` | Python and C++ SDK source, public specs, tutorials, tutorial support code, retained transport fixtures, and required public headers |
+| `r2kernel-sdk` | Python, C++ and Rust SDK source, public specs, tutorials, tutorial support code, retained transport fixtures, and required public headers |
 | `r2kernel-docs` | published documentation source |
 
 `r2kernel-demo` is a separate robotics application demo repository. It is not part

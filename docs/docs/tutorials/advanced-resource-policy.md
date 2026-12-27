@@ -14,7 +14,7 @@ with the matching NIC, CAN interface, or device node.
 
 ## 1. Start The Cleaner Under Managed Launch
 
-Start the tutorial world in one terminal.
+Keep the tutorial world running. If you stopped it, restart it in one terminal.
 
 ```text
 . <prefix>/env.sh
@@ -81,8 +81,9 @@ approve that package first with `--grant-advisory-network`
 | --- | --- |
 | `gateway.device_gateway` | owns NIC, raw Ethernet fieldbus, CAN, serial, camera, GPIO, or device-node claims |
 | `component.*` | may request CPU affinity or scheduler policy; hardware access uses gateway APIs, and declared frontend backends use brokered Unix listeners |
-| `compound.cleaner` | no raw device claim; it declares spatial composition and exported APIs only |
-| `app.cleaner.*` | no device claim; it calls exported APIs and uses brokered package frontend networking |
+| `component.cleaner_executor` | reserves logical Action resources such as `base_drive` and calls the bound Components |
+| `compound.cleaner` | declares the spatial composition and the `api.platform.v1` export |
+| `app.cleaner.*` | uses one platform binding and brokered package frontend networking |
 
 The rule is intentional. Hardware access belongs behind gateways. Components
 can need compute resources, but they should not bypass a gateway to touch host
@@ -218,19 +219,24 @@ physical bus.
 
 ```mermaid
 flowchart LR
-  App["app.cleaner.*<br/>API client"]
+  App["app.cleaner.*<br/>Platform client"]
   Compound["compound.cleaner<br/>spatial + API composition"]
+  Executor["component.cleaner_executor<br/>Action reservations"]
   Components["component.*<br/>control APIs and CPU claims"]
   Gateway["gateway.*<br/>device and bus claims"]
   Hardware["NIC, CAN, serial,<br/>fieldbus, camera, GPIO"]
 
-  App -->|"exported APIs"| Compound
-  Compound -->|"component contracts"| Components
+  App -->|"api.platform.v1"| Compound
+  Compound -->|"executor"| Executor
+  Executor -->|"component contracts"| Components
+  Compound -. "spatial ports" .-> Components
   Components --> Gateway
   Gateway --> Hardware
 ```
 
-For the simulator, `gateway.device_gateway` calls the simulator API. For a real
+The executor's drive lease coordinates Actions inside the Cleaner. The host
+resource broker separately manages process and hardware access. For the
+simulator, `gateway.device_gateway` calls the simulator API. For a real
 cleaner, a product gateway package would replace that simulator call with CAN,
 serial, camera, EtherCAT, GPIO, or another interface claim.
 

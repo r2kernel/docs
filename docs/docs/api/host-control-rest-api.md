@@ -348,6 +348,36 @@ store and retry. Package mutations preserve typed errors in `code`: policy
 `503`, and store I/O or internal failure `500`. Match `code`, not diagnostic text;
 see [Resource Authority](../reference/resource-authority.md#stable-mutation-errors).
 
+Each package in that listing names the instances that ended without a stop
+request in `interrupted_instances` (IDs). `interruptions` has one entry for each of
+them:
+
+| Field | Meaning |
+| --- | --- |
+| `instance_id`, `subsystem`, `lease_id` | the instance and the lease that ended |
+| `reason` | `service_stopped`, `host_restarted`, `exited`, `stopped` or `unknown`; later versions can add values |
+| `exit_code`, `signal` | how the process ended, for `exited`; otherwise `null` |
+| `started_at`, `ended_at` | Unix time in seconds; `ended_at` is `null` when it is not known |
+| `bindings` | the launch bindings of the recorded request |
+
+See [Interrupted Instances](../operate/resource-control.md#interrupted-instances).
+
+A package that Control finds but cannot use does not stop the listing. It is not
+in `packages` or `count`. It is in `invalid_packages`, with one entry for each
+directory:
+
+| Field | Meaning |
+| --- | --- |
+| `package_id` | the package ID, or `null` when it is not known; two entries can have the same ID |
+| `package_dir` | the directory of the package on the host |
+| `error` | the reason as text for people; it can quote text from the package files |
+| `running_instances` | IDs of the instances that still run |
+| `interrupted_instances` | IDs of the instances with a kept launch request |
+
+Control refuses to start or restart such a package. After you correct the problem,
+the next listing has the package in `packages` again. See
+[Packages That Cannot Be Used](../operate/resource-control.md#packages-that-cannot-be-used).
+
 `bindings` maps the package subsystem's requirement names to provider
 interfaces (`{"mobility": "component.mobile.mobile_base"}`). They are validated
 against the package manifest, recorded with the instance, and applied through

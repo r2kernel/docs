@@ -22,13 +22,16 @@ lower-level binaries described below.
 | Command | Dispatches to | Purpose |
 |---|---|---|
 | `r2kernel status` | `r2kernel-doctor` | show installed runtime status and diagnostics |
+| `r2kernel console [args]` | built in | show and control the host in a text terminal; see [Terminal Console](terminal-console.md) |
 | `r2kernel control [args]` | `r2kernel-control` | run the host control backend directly |
 | `r2kernel serve [args]` | `r2kernel-control` | alias for `r2kernel control` |
 | `r2kernel config ...` | `r2kernel-config` | inspect or edit runtime configuration |
 | `r2kernel package ...` | `r2kernel-package` | validate or build managed packages |
+| `r2kernel package list [--json]` | built in | list the packages that Control knows, and the packages that it cannot use with the reason; see [Packages That Cannot Be Used](resource-control.md#packages-that-cannot-be-used) |
+| `r2kernel package recover` | built in | list package instances that ended without a stop request and start them again; see [Interrupted Instances](resource-control.md#interrupted-instances) |
 | `r2kernel launch ...` | `r2kernel-launch` | start, restart, stop, and inspect managed package leases |
 | `r2kernel deploy ...` | built in | validate, plan, start, restart, stop, or inspect robot application deployments |
-| `r2kernel subsystem ...` | `r2kernel-subsystem` | inspect registered subsystem sessions and clean stale state |
+| `r2kernel subsystem ...` | `r2kernel-subsystem` | inspect registered subsystem sessions, clean stale state and release reserved platform resources |
 | `r2kernel frame ...` | built in | inspect the runtime frame graph or compose a transform |
 | `r2kernel resource status` | `r2kernel-launch list` | list active and recently reaped resource leases |
 | `r2kernel resource inventory` | `r2kernel-launch inventory` | show CPU, NIC, link-layer, CAN, and device inventory |
@@ -50,7 +53,7 @@ r2kernel launch --help
 r2kernel deploy validate tutorials/deployments/teleop.deployment.yaml
 r2kernel subsystem status
 r2kernel frame graph
-r2kernel frame lookup component.localizer/map component.manipulation/tool0
+r2kernel frame lookup component.localizer/map component.manipulation/cleaner_gripper
 r2kernel resource inventory
 r2kernel timesync doctor
 r2kernel system status
@@ -293,14 +296,28 @@ after both sides are visible.
 
 ```text
 r2kernel subsystem bindings
-r2kernel subsystem bind app.cleaner.teleop.mobility compound.cleaner.body_motion
-r2kernel subsystem bind app.cleaner.teleop.trash_disposal compound.cleaner.trash_disposal
-r2kernel subsystem unbind app.cleaner.teleop.mobility
+r2kernel subsystem bind compound.cleaner.executor component.cleaner_executor.platform_executor
+r2kernel subsystem bind app.cleaner.teleop.platform compound.cleaner.platform
+r2kernel subsystem unbind app.cleaner.teleop.platform
 ```
 
 Runtime bindings override launch bindings for the running control backend. They
 are intended for interactive development and operator repair; keep deployment
 manifests as the reviewable source for product compositions.
+
+### Bind Again After A Restart
+
+A runtime binding connects two running programs, not only two names. When you restart
+one of them yourself, for example a gateway from your IDE, the binding no longer fits:
+
+- `r2kernel subsystem bindings` shows the state `registration_changed` for every binding
+  of the restarted program, in both directions.
+- `r2kernel subsystem status` shows `WaitingBinding` for each program that requires such
+  a binding. Its calls through the binding fail.
+
+This is deliberate. A new process with the same name can be another program, so a person
+must approve it. When the restarted program is registered again, run the same
+`r2kernel subsystem bind` commands once more. Then check that every binding is `bound`.
 
 `r2kernel launch run` prints a concise launch summary by default. Add `--json`
 when a script needs the full resource-service response, lease details, or
@@ -369,11 +386,20 @@ r2kernel subsystem terminate arm_controller
 r2kernel subsystem kill arm_controller
 r2kernel subsystem cleanup arm_controller --stale
 r2kernel subsystem cleanup arm_controller --force
+r2kernel subsystem reservations
+r2kernel subsystem release component.executor fd249431 --reason "arm checked"
 ```
 
 Lifecycle commands are requests. The runtime validates the current state and
 delivers the request to the subsystem SDK hook through the registered notify
 endpoint. Watch `r2kernel subsystem status <name>` or Runtime Graph for completion.
+
+`reservations` lists the platform tasks and drive sessions that keep a resource
+because nobody knows how they ended. A session has the reason `stop_unconfirmed`:
+the device did not confirm its stop. `release` ends one of them after a person has
+checked the device. It asks first, needs a reason, and returns 0 when the resource
+is free, 1 when you declined, 2 on an error and 3 when it was not released. See
+[Release a reserved resource](../spec/platform-actions.md#release-a-reserved-resource).
 
 `terminate` and `kill` are managed process actions, not lifecycle transitions.
 They require a resource lease from `r2kernel-resourced`. `terminate` gives the

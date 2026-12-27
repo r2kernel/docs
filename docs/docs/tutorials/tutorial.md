@@ -22,7 +22,8 @@ cleaner_2d
   component.perception       perception component subsystem
   component.localizer        GNSS position and odometry localization subsystem
   component.navigation       map-relative goal navigation subsystem
-  compound.cleaner           spatial composition-only compound subsystem
+  component.cleaner_executor platform Action provider and resource coordinator
+  compound.cleaner           spatial mounts and the platform API export
 ```
 
 The same platform can run three application packages.
@@ -33,6 +34,16 @@ The same platform can run three application packages.
 | `app.cleaner.radar` | range-limited perception-driven app searches for detected trash |
 | `app.cleaner.learned_radar` | learned radar policy explores beyond the initial sensor range and collects trash |
 
+Each application connects to `compound.cleaner.platform` with one
+`api.platform.v1` binding. Radar requests navigation tasks. Teleop and
+Learned Radar send short-lived velocity references through a drive
+session. All three use the same arm, gripper, and disposal tasks. See
+[Platform Actions](../spec/platform-actions.md) for the interface.
+
+Run each App and the executor under the same OS user on the same host.
+The executor creates the local simulation credentials described in
+[Step 4](define-platform.md#run-this-stage).
+
 ## Execution Flow
 
 ```mermaid
@@ -40,7 +51,7 @@ flowchart LR
   World["1 Simulation world<br/>provided environment"]
   Gateway["2 Gateway subsystem<br/>managed package"]
   Components["3 Component subsystems<br/>control, IO, perception, localization, navigation"]
-  Platform["4 Platform<br/>slots and exported APIs"]
+  Platform["4 Platform<br/>executor and Compound export"]
   App["5 Application<br/>managed package"]
 
   World --> Gateway
@@ -77,7 +88,9 @@ Direct Python execution can still register a subsystem with the control backend
 when you pass the right manifest and binding arguments. It is useful
 for IDE/debugger work, but it is not a managed robot subsystem. It does not get
 a launcher resource lease, package validation, package runtime directory, or
-`r2kernel launch list/status/stop` lifecycle management.
+`r2kernel launch list/status/stop` lifecycle management. After you restart
+such a program, its connections must be
+[bound again](../operate/cli-tools.md#bind-again-after-a-restart).
 
 For that reason, the tutorial uses `r2kernel launch run` while building
 individual layers and introduces `r2kernel deploy up` only after the compound
@@ -93,6 +106,10 @@ The learned-radar app runs its policy in a worker. When the app receives Stop,
 it cancels the active run. Once Stop returns, that canceled run sends no further
 policy actuation. The worker checks cancellation after delayed scan calls and
 before each policy-actuation step.
+
+Both radar apps show themselves as stopped only after the platform has confirmed
+the end of their tasks and of their drive session. Without that confirmation the
+app stays active and shows `drive.stop_failed`. Press Stop again.
 
 If a delayed scan worker is still running, the app keeps its worker reference
 and rejects a restart until the worker exits. This prevents a new run from
@@ -112,7 +129,7 @@ verified on a physical device or Kubernetes cluster.
 | 1 | [Start Simulation World](start-simulation-world.md) | `python3 tutorials/run_sim_world.py` |
 | 2 | [Build Gateway Subsystem](build-gateway-subsystem.md) | `r2kernel launch run tutorials/subsystems/gateway.device_gateway --instance gateway.device_gateway --set simulator.url=http://127.0.0.1:8092 --detach` |
 | 3 | [Add Component Subsystems](add-component-subsystems.md) | `r2kernel launch run ... --bind ... --detach` |
-| 4 | [Define Platform](define-platform.md) | `r2kernel launch run tutorials/subsystems/compound.cleaner --bind ... --detach` |
+| 4 | [Define Platform](define-platform.md) | Launch `component.cleaner_executor`, then `compound.cleaner` with `r2kernel launch run` |
 | 5 | [Run Applications](run-applications.md) | `r2kernel deploy up tutorials/deployments/radar.deployment.yaml --replace` |
 
 Advanced topics after the robot is moving.
@@ -130,15 +147,20 @@ Advanced topics after the robot is moving.
 tutorials/
   simulator/                 provided simulation world
   frontend/                  browser world viewer
+  config/cleaner_platform.yaml   drive, scan, task, and disposal settings
+  spec/actions/              Cleaner-specific Action definitions
   robot/
     r2kernel.robot.yaml        robot manifest: parts and slots
   subsystems/                subsystem package roots
     component.mobile/        role=component package that implements the mobile-base component contract
     component.localizer/     role=component package that estimates map-relative robot pose
     component.navigation/    role=component package that executes map-relative navigation goals
-    component.incinerator/   role=component package that owns the disposal output pulse and safety
+    component.incinerator/   role=component package that owns the disposal output pulse, its safety and its sound
+    component.cleaner_executor/   catalog and adapters for the Cleaner Actions
+    compound.cleaner/        spatial mounts and api.platform.v1 export
     app.cleaner.teleop/      application subsystem package with managed package frontend
     app.cleaner.radar/       application subsystem package
+    app.cleaner.learned_radar/    application package with a learned policy
   deployments/               deployment manifests for staged and app runs
   run_sim_world.py            simulation/frontend bootstrap only
 ```
@@ -152,6 +174,7 @@ Deployment files are split by purpose.
 | `deployments/stages/robot.deployment.yaml` | platform bring-up | validate and run the app-less platform |
 | `deployments/teleop.deployment.yaml` | full robot application manifest | validate or headlessly run the platform with the teleop app |
 | `deployments/radar.deployment.yaml` | full robot application | run the platform with the perception-driven app |
+| `deployments/learned-radar.deployment.yaml` | full robot application | run the platform with the learned policy |
 | `deployments/dev/*.deployment.yaml` | external subsystem composition | binding data for source-level debugging where processes are started outside `deploy up` |
 
 The `stages/gateway` and `stages/components` files intentionally omit
@@ -175,7 +198,7 @@ Check Python SDK availability from the installed runtime.
 
 ```text
 . <prefix>/env.sh
-python3 -c 'import r2kernel; print("R2Kernel Python SDK ready")'
+python3 -c 'from r2kernel.platform import PlatformClient, PlatformExecutor'
 ```
 
 The installed `env.sh` exposes the unpacked SDK runtime used by managed

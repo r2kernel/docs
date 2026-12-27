@@ -33,6 +33,7 @@ Start with the installed environment loaded.
 | procedure or operation call times out | target interface, binding, subsystem lifecycle state, and control WebSocket connection |
 | event view grows unexpectedly | check for dynamically generated Event names and verify endpoint names come from public specs or `visibility: internal` manifests |
 | resource is denied | package resource declaration, broker policy, user group membership, and managed launch path |
+| `r2kernel-timesyncd.service` keeps restarting after a reboot | [missing runtime directory on releases 1.0.0 to 1.0.2](time-sync-operations.md#the-time-sync-service-keeps-restarting-after-a-host-reboot) |
 | time-sync status is not accepted | `r2kernel doctor --profile time-sync`, host NIC, time-sync mode, and service logs |
 | remote host does not appear | federation peer config, advertised host, API bind address, and network reachability |
 | many subsystems started together log `per-UID connection limit reached` or `Broken pipe` | Control's local socket admits at most 32 concurrent connections per user and 64 in total and refuses the rest with `retryable`; current SDKs retry such a refusal within the request time budget, while older SDKs reported it as `Control unreachable: Broken pipe`. Persisting refusals mean requests outlast that budget: stagger the starts or check for clients holding connections |

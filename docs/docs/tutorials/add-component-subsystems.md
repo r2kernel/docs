@@ -53,6 +53,7 @@ r2kernel launch run tutorials/subsystems/component.gripper \
 r2kernel launch run tutorials/subsystems/component.incinerator \
   --instance component.incinerator \
   --bind timed_digital_output=gateway.device_gateway.timed_digital_output \
+  --bind speaker=gateway.device_gateway.speaker \
   --detach
 
 r2kernel launch run tutorials/subsystems/component.localizer \
@@ -121,11 +122,11 @@ The component subsystem registers the mobile-base API surface behind that
 component contract.
 `velocity_command`, `set_velocity_reference`, `set_velocity_limits`, `get_velocity_limits`, `stop`,
 `get_status`, `enable_drive`, `disable_drive`, `clear_fault`, and the
-`mobile_base_state` / `fault_state` events. Navigation components use the
-`velocity_command` Control endpoint, whereas applications use the
-`set_velocity_reference` Procedure through the compound export. In either case,
-the mobile component, not the app, sends `servo_control` to the bound gateway on
-the Control plane. Each request carries a `ControlCycle` (a generation chosen at
+`mobile_base_state` / `fault_state` events. Navigation and the Cleaner executor
+use the timed `velocity_command` Control endpoint. In Step 4 the executor
+translates a drive session update into one such command. The mobile
+component sends `servo_control` to the bound gateway on the Control plane.
+Each request carries a `ControlCycle` (a generation chosen at
 start, a strictly increasing sequence, and intent `command`) and an
 `ActuatorCommand` whose target names the base axes `base_vx`, `base_vy`, and
 `base_wz` in `target_velocity`. The component accepts a cycle only when the
@@ -196,9 +197,9 @@ nano tutorials/subsystems/component.gripper/gripper_controller.py
 This is still a virtual gripper, but it has the same boundary a real gripper
 component subsystem would need. Application code asks for an action, and the
 subsystem owns how to realize it through a digital I/O Gateway Control. The
-Gateway's former Procedures are represented by the typed Controls of the custom
-`api.tutorial.gateway.device_gateway.digital_io.v1` contract; the gripper's
-application-facing Procedures remain on the Component.
+Gateway serves the typed Controls of the custom
+`api.tutorial.gateway.device_gateway.digital_io.v1` contract. The Cleaner
+executor uses the gripper's Procedures to implement its gripper task.
 
 ## 4. Incinerator Component Subsystem
 
@@ -207,13 +208,23 @@ nano tutorials/subsystems/component.incinerator/incinerator_controller.py
 ```
 
 `component.incinerator` owns the configured output channel and bounded pulse.
-The app invokes the standard `trigger` Procedure through the compound's
-`trash_disposal` export, while the component holds the
-physical output through periodic `digital_output_control` Control exchanges:
-a `command` cycle sets the output, and `keep` cycles maintain the same state
+For a disposal task, the Cleaner executor calls the standard `trigger`
+Procedure on this component. It holds the output through periodic
+`digital_output_control` exchanges. A `command` cycle sets the output,
+and `keep` cycles maintain the same state
 revision. Each exchange carries a validity deadline. If the component or
 connection stops refreshing the output within the binding's update-gap lease,
 the gateway watchdog forces the output to its safe-off state.
+
+A late reply does not mean that the output is on. After every pulse the component
+sends "off" until the Gateway confirms it, and the answer of `trigger` tells the
+caller what it may do next:
+
+| Answer | Meaning | Incinerator |
+| --- | --- | --- |
+| `true` | The pulse is complete, and the output is confirmed off. | free |
+| `false` | The pulse is not confirmed as complete, but the output is confirmed off. The material may have burned. | free, and the caller decides about another pulse |
+| error | The output is not confirmed off. | stays reserved |
 
 This boundary is intentional: a device channel with domain meaning, pulse
 duration, liveness, or safety behavior is a component even when it controls only
@@ -221,7 +232,19 @@ one bit. The compound does not know the channel index or implement burn.
 
 The incinerator requires `api.io.digital.timed_output.v1` as
 `timed_digital_output`. The gateway enforces the update-gap lease and safe-off
-behavior. The gripper binds to the custom typed `digital_io` Control contract
+behavior.
+
+One component can use several devices. The incinerator also requires
+`api.media.speaker.v1` as `speaker` and plays the sound of the burner, which
+`burn_sound.py` computes. This requirement has `required: false`, because a robot
+without a speaker still has to burn:
+
+- The sound has its own thread, so it neither delays nor fails a pulse.
+- It starts only after the Gateway has confirmed that the burner is on.
+- Without a bound speaker, or when it fails, the component logs the reason and burns
+  silently. Leave out the `--bind speaker=...` line to see this.
+
+The gripper binds to the custom typed `digital_io` Control contract
 for the tutorial's one-shot set/readback behavior. The standard
 `api.io.digital.output.v1` Procedure contract remains available to Components,
 but a Gateway does not expose Procedures.
@@ -234,7 +257,7 @@ nano tutorials/subsystems/component.perception/perception_controller.py
 
 `component.perception` polls the standard Gateway `radar_cycle` Control for
 time-stamped rotating sectors. It aggregates recent observations, assigns its
-own track identities, and exposes application-facing Procedures. The Gateway
+own track identities, and exposes query Procedures. The Gateway
 does not provide tracked objects or simulator identities.
 
 | Procedure | Meaning |
@@ -243,8 +266,9 @@ does not provide tracked objects or simulator identities.
 | `front` | current front field-of-view contacts |
 | `nearest` | nearest current contact |
 
-The radar application later depends on this perception component contract. The
-teleop app does not. That difference is captured in deployment bindings.
+The executor calls `scan` for the `action.tutorial.cleaner.scan.v1`
+observation. Radar and Learned Radar declare that Action in their
+`platform` requirements. Teleop only needs drive and collection Actions.
 
 ## 6. Localization Component Subsystem
 
@@ -305,13 +329,20 @@ interfaces.
 | `mobility` | `component.mobile_base.odometry.v2` | bounded body velocity and stop control |
 | `navigation` | `component.navigation.v1` | goal/path operations and navigation state |
 
-The component accepts `navigate_to_pose` and `follow_path` operations from the
-compound layer. It converts those goals into periodic velocity commands for
+The component supports `navigate_to_pose` and `follow_path` Operations. The
+executor starts `navigate_to_pose` for a Radar navigation task. The navigator
+converts goals into periodic velocity commands for
 the mobile component while using localizer estimates for feedback. The Radar
 application added later selects a target but does not implement this control
 loop itself.
 
-## 7. Why Mixed Endpoint Types Are Used Here
+The mobile component can refuse a command, for example while it is paused. One
+refused or late command does not matter. When the mobile component accepts no
+command for 0.5 seconds (`navigation.drive_timeout_s`), the goal fails, so the
+caller does not wait for a robot that stands still. `cancel_navigation` answers
+true only when no goal is running any more.
+
+## 8. Why Mixed Endpoint Types Are Used Here
 
 The cleaner component subsystems use a mix of Control and Procedure endpoints.
 
@@ -325,8 +356,9 @@ burn once
 
 Components use Control endpoints such as `velocity_command`, `joint_velocity`,
 and the gateway's `servo_control` for periodic or latency-sensitive exchanges.
-Applications submit body-motion references through a Procedure; the mobile
-component then owns the timed gateway exchange for each accepted reference.
+Apps use [Platform Actions](../spec/platform-actions.md) through a single
+Compound export. The executor maps Actions to each Component's endpoint
+type. The mobile component owns the timed gateway exchange.
 Other Procedure endpoints cover scan, gripper open/close, stop, and status
 queries. The gripper's low-level digital output exchange uses the Controls of
 the custom `digital_io` contract; it is not an application-facing Procedure.
@@ -337,7 +369,7 @@ not from a robot gateway endpoint.
 The tutorial does not require you to manually run separate transport examples;
 the cleaner robot demonstrates the communication shape in context.
 
-## 8. Verify Component Declarations
+## 9. Verify Component Declarations
 
 Check that each component subsystem requires/provides public `component.*`
 contracts.
@@ -346,6 +378,7 @@ contracts.
 r2kernel subsystem status component.mobile
 r2kernel subsystem status component.manipulation
 r2kernel subsystem status component.gripper
+r2kernel subsystem status component.incinerator
 r2kernel subsystem status component.perception
 r2kernel subsystem status component.localizer
 r2kernel subsystem status component.navigation
@@ -357,9 +390,11 @@ You should see active subsystem sessions. The relevant contracts are these.
 component.mobile_base.odometry.v2
 component.manipulator.v1
 component.gripper.v1
+component.trigger_actuator.v1
 api.actuator.servo.v1
-api.io.digital.output.v1
+api.tutorial.gateway.device_gateway.digital_io.v1
 api.io.digital.timed_output.v1
+api.media.speaker.v1
 api.perception.query.v1
 api.sensor.radar.source.v1
 api.sensor.gnss.source.v1
@@ -378,6 +413,7 @@ flowchart LR
   Mobile["component.mobile<br/>mobile-base controller"]
   Arm["component.manipulation<br/>manipulator controller"]
   Grip["component.gripper<br/>gripper controller"]
+  Incinerator["component.incinerator<br/>disposal pulse"]
   Perception["component.perception<br/>perception controller"]
   Localizer["component.localizer<br/>pose estimator"]
   Navigation["component.navigation<br/>goal navigator"]
@@ -388,9 +424,11 @@ flowchart LR
   Arm -->|"servo_control"| Gateway
   Perception -->|"radar_cycle"| Gateway
   Grip -->|"digital I/O"| Gateway
+  Incinerator -->|"timed digital output"| Gateway
+  Incinerator -.->|"speaker, optional"| Gateway
   Localizer -->|"gnss_cycle Control"| Gateway
-  Mobile -->|"odometry"| Localizer
-  Localizer -->|"pose estimate"| Navigation
+  Localizer -->|"odometry"| Mobile
+  Navigation -->|"pose estimate"| Localizer
   Navigation -->|"body velocity"| Mobile
   Gateway --> Simulator
 ```

@@ -221,6 +221,11 @@ Use it for these actions.
 - inspect installed package metadata and resource claims
 - uninstall installed packages when no instances are running
 - inspect external packages discovered through `packages.additional_paths`
+- see which instances ended without a stop request, and why; see
+  [Interrupted Instances](resource-control.md#interrupted-instances)
+- see which packages Control cannot use, and why; they have no actions until you
+  correct the problem, see
+  [Packages That Cannot Be Used](resource-control.md#packages-that-cannot-be-used)
 
 Runtime instances, lifecycle controls, and instance-scoped **Open UI** actions
 belong to the Runtime page. The Packages page does not retain or present past
@@ -301,6 +306,10 @@ For browser-facing message details, see
 [Host Control WebSocket Messages](../reference/host-control-websocket-messages.md).
 
 ## Terminal
+
+This section is about the login to the operating system. To control R2Kernel in a
+text terminal or on the page `/webtcli.html`, see
+[Terminal Console](terminal-console.md).
 
 The optional Terminal has its own menu and an OS login screen; `/terminal.html`
 also provides a standalone page. It is an

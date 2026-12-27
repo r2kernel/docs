@@ -51,7 +51,9 @@ course-over-ground is not body yaw. The body frame of each position fix is the
 `child_frame_id` of the latest odometry sample (`api.locomotion.odometry.v2`
 names the mobile component's `body` port frame), not a name configured in the
 Localizer. The Localizer publishes its estimated map pose through the existing
-localization Event surface for navigation and application consumers.
+localization Event surface. The navigator and the Cleaner executor subscribe to
+`pose_estimate`. Learned Radar reads the executor's cached pose through the
+`action.tutorial.cleaner.pose.v1` observation and checks the sample time.
 
 ## Source And File Boundaries
 

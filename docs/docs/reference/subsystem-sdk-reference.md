@@ -2,7 +2,8 @@
 
 This page is the table-oriented catalog for public subsystem-author SDK
 surfaces. For usage guidance, start with
-[Subsystem SDK API Guide](../api/subsystem-sdk-api.md).
+[Subsystem SDK API Guide](../api/subsystem-sdk-api.md). The
+[Rust SDK Reference](rust-sdk-reference.md) lists the Rust calls.
 
 ## Role Classes
 
@@ -50,8 +51,9 @@ exists:
 
 1. Subsystem manifest: the `manifest_path` option, otherwise
    `R2KERNEL_SUBSYSTEM_MANIFEST`; then `<name>.subsystem.yaml` and
-   `subsystem.yaml` two directories above the resolved user data path (for
-   `./userdata`, the parent of the working directory); then
+   `subsystem.yaml` two directories above the resolved
+   [user data folder](#user-data-folder) (for `./userdata`, the parent of the
+   working directory); then
    `<name>.subsystem.yaml` and `subsystem.yaml` in the working directory. The
    manifest is required: construction fails without one, whatever
    `R2KERNEL_CONTRACT_POLICY` says.
@@ -91,6 +93,12 @@ source subsystem binds at most one requirement to a Control provider
 interface), every required binding and the spatial topology. A violation raises
 `ManifestError` (C++ throws `r2kernel::wrapper::ManifestError`).
 
+An unknown public contract is a violation in the subsystem's own manifest and
+wherever something is connected to it. On any other interface of a deployed
+subsystem, the loader sets `InterfaceDeclaration.visibility` to `unresolved`,
+and the starting subsystem logs a warning
+([Subsystem Binding Manifests](../spec/subsystem-binding-manifests.md#subsystem-manifest)).
+
 When a deployment manifest is found, construction validates it and fails when
 a required binding of the subsystem does not resolve. Without one, a required
 interface that has no launch binding logs a waiting warning and the subsystem
@@ -128,12 +136,35 @@ returns `None` (C++ `std::nullopt`) while the requirement is not bound or its
 source registration is pending, and raises on transport, protocol or binding
 errors.
 
-The configuration document is `<user_data_path>/config` (YAML), loaded at
-construction and created as `{}` when missing. A path is a dotted or
-slash-delimited string (`"a.b"`, `"a/b"`) or a sequence of literal keys
+The configuration document is `config` (YAML) in the
+[user data folder](#user-data-folder), loaded at construction and created as `{}`
+when missing. A path is a dotted or slash-delimited string (`"a.b"`, `"a/b"`) or a sequence of literal keys
 (Python variadic keys or a list, C++ `std::vector<std::string>`). A missing or
 null value returns the default. Both SDKs read each other's file back to the
 same values; C++ keeps YAML timestamps as strings.
+
+### User Data Folder
+
+The log (Python and Rust) and the configuration document are in one folder. The
+first of these is used:
+
+1. The option `user_data_path`. A relative path starts at the working directory.
+2. `$R2KERNEL_PACKAGE_RUNTIME_DIR/userdata`. Control sets this variable for every
+   package it starts, to the [runtime directory of the
+   instance](../architecture/managed-packages-and-app-runtime.md).
+3. `./userdata`.
+
+An installed package is read-only, so `./userdata` cannot be written there. A
+package may still bring settings in `userdata/config`. In case 2 they are read
+from the working directory as long as the program has not saved settings of its
+own; saving never changes the file of the package.
+
+Uninstalling a package keeps this folder. Delete it yourself when you no longer
+need the settings and logs of the instance.
+
+In 1.0.x case 2 did not exist, and a package had to pass `user_data_path`. A
+program that does so keeps its folder. A C++ program gets the new default when it
+is built with the 1.1.0 headers.
 
 ## Compound Export Support
 
@@ -145,7 +176,7 @@ same values; C++ keeps YAML timestamps as strings.
 | C++ tutorial support helper | statically checks export-chain contract equality, component role, public visibility and cycles for tutorial bindings; it is a tutorial convenience, not an SDK API |
 | CLI backend | loads and validates manifest export declarations for `r2kernel deploy validate`; this is a CLI/runtime capability, not an SDK resolver |
 
-The public subsystem-author SDKs are Python and C++. Runtime and CLI validation
+The public subsystem-author SDKs are Python, C++ and Rust. Runtime and CLI validation
 capabilities are not additional SDKs.
 
 ## Lifecycle Methods
@@ -185,13 +216,32 @@ non-overlapping call starts a new attempt. A recursive call from a lifecycle
 or termination hook on the same thread is refused. Waiters do not receive
 the owner's failure; inspect the owner result, lifecycle state and logs.
 Completion alone does not guarantee successful teardown. Python's heartbeat
-join remains bounded; the C++ Operation-worker guarantee below applies when its
-drain completes. No automatic retry or successful cleanup is promised on failure.
+join remains bounded; in C++, no handler of the Subsystem runs any more when
+`terminate()` returns. No automatic retry or successful cleanup is promised on failure.
 
 `terminate()` can block and the C++ API is not async-signal-safe. Do not call
 it directly from a native signal handler; arrange for a normal thread to
 perform termination. Avoid waiting for teardown in Python signal handlers too.
 
+When `terminate()` begins, the subsystem refuses new Control, Procedure and Operation
+requests: before, during and after `on_terminate()`. A late command therefore cannot
+move an output that the hook has just made safe. Control and Procedure handlers that
+already run get one second to finish. Then `on_terminate()` runs in any case, possibly
+beside a handler that takes longer. An accepted Operation whose handler has not started
+ends as `canceled`. Queries and cancel requests for Operations are still answered. In
+Python and C++, a later start accepts requests again.
+
+Events are different: they are still delivered while `on_terminate()` runs, in all SDKs.
+An Event handler that moves an output can therefore undo what the hook has just made
+safe. Keep a flag and a lock for such an output. The hook takes the lock, sets the flag
+and makes the output safe. The handler takes the same lock and does nothing when the flag
+is set.
+
+In C++, `terminate()` returns only after every running Control, Procedure and Operation
+handler has returned. `on_terminate()` has run before that, so the outputs are already
+safe. But a handler that never returns keeps the process alive. Control kills a managed program three
+seconds after it asked it to end. A program that you start yourself keeps running until
+you kill it. Give every wait in a handler a time limit.
 
 In C++, a termination attempt waits for an active lifecycle transition before
 starting teardown. Initialization does not overlap active teardown. Teardown
@@ -564,8 +614,13 @@ JSON, converted once per Operation.
 In C++, `terminate()` closes Operation admission and ends running Operations as
 `stop_operation_server()` does in Python: they get 1 s to finish, then each
 unfinished one is asked to cancel and its `cancel_requested` state event is
-published. `terminate()` then waits for admitted Operation workers to exit
-before invoking `on_terminate()` or stopping their Event transport. Python's
+published. Their handlers get another half second to return. Then
+`on_terminate()` runs in any case, 1.5 s after admission closed at the latest,
+possibly beside a handler that has not returned. A request to start an Operation
+that is not answered yet, for example because Control hangs, does not delay the
+hook longer either. It is refused with `unavailable` and its handler never
+starts. After the hook, `terminate()` waits without a limit for these handlers
+and requests, and only then stops the Event transport. Python's
 `terminate()` leaves running Operations alone; C++ cannot, because their
 workers use the Subsystem. A terminal Operation state alone does not mean its
 worker has exited; a still-running worker can observe cancellation even after
@@ -573,12 +628,12 @@ publishing a terminal state, while the finished Operation keeps its state.
 `stop_operation_server()` takes the same steps and then waits up to 0.25 s more,
 as in Python, but does not wait for workers.
 
-Handlers should observe `OperationContext::is_cancel_requested()` and return; a
-handler that does not return can block termination indefinitely. Calling
-`terminate()` directly from an Operation worker or a synchronous Operation
-admission callback on the same Subsystem is refused and logged, rather than
-waiting for itself. Do not make a handler wait for a different thread that is
-terminating that Subsystem.
+Handlers should observe `OperationContext::is_cancel_requested()` and return. A
+handler that does not return cannot hold back `on_terminate()`, but
+`terminate()` does not return before it. Calling `terminate()` directly from an
+Operation worker or a synchronous Operation admission callback on the same
+Subsystem is refused and logged, rather than waiting for itself. Do not make a
+handler wait for a different thread that is terminating that Subsystem.
 
 Call `terminate()` while the complete derived Subsystem and everything its
 handlers capture are still alive, before destroying them. The base destructor
@@ -808,8 +863,20 @@ deployment manifest loader also reads them to scope a package's
   its Event publications, Event subscriptions and Control handler again. When
   Control kept a C++ publication's shared-memory slots (the same slot index,
   queue depth and entry slot count), the publisher continues its Event
-  generation, so subscribers receive exactly the Events published after the
+  generation, so subscribers receive the Events published after the
   re-registration. On a changed allocation the generation starts again at 0.
+  In all SDKs, a subscriber receives each Event once, also when it connects to
+  its publisher again after a Control restart. When Control kept the slots of
+  the publication, the Events that the subscriber has received and not handled
+  yet stay in its queue. An Event can still be lost when it is published at the
+  moment in which Control prepares the slots again, or when more Events than
+  the queue depth are published before both sides have registered again, which
+  can take a second or more.
+  Control tells a running subsystem about each new publisher and subscriber of
+  its topics. When the subsystem is busy or suspended, Control repeats this
+  notice until the subsystem takes it. A lifecycle request or a platform release
+  that the subsystem does not take within 5 s is not delivered. A request to stop
+  or to pause has no such limit.
   The first attempt runs in the heartbeat that found the failure. If Control
   explicitly marks a registration error with the boolean `retryable: false`,
   the SDK logs the refusal and stops automatic re-registration. Correct the

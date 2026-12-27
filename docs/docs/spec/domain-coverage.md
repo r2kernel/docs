@@ -38,6 +38,8 @@ Manipulator support is organized as articulated motion plus manipulator-specific
 | `api.motion.articulated.state.*` | observed joint-space state | `joint_state` |
 | `api.motion.articulated.velocity.*` | periodic joint-space control | `joint_velocity` |
 | `api.motion.articulated.trajectory.*` | programmed joint-space motion | `move_j`, `stop`, `pause`, `resume` |
+| `api.motion.articulated.power.*` | [drive power of an articulated device](../reference/articulated-power-and-controlled-stop.md) | `enable_joint_drive`, `disable_joint_drive`, `clear_joint_drive_fault`, `joint_drive_state` |
+| `api.motion.controlled_stop.*` | [latched stop with measured rest](../reference/articulated-power-and-controlled-stop.md#controlled-stop), for any motion controller | `begin_controlled_stop`, `controlled_stop_state` |
 | `api.motion.manipulator.state.*` | observed tool and task-space state | `tool_pose`, `motion_state`, `tool_settings` |
 | `api.motion.manipulator.velocity.*` | periodic TCP-space control | `tcp_velocity` |
 | `api.motion.manipulator.cartesian.*` | programmed Cartesian motion | `move_l`, `move_c` |
@@ -54,6 +56,8 @@ Manipulator support is organized as articulated motion plus manipulator-specific
 | Component | Conformance API contracts |
 |---|---|
 | `component.manipulator.v1` | articulated state, articulated velocity, articulated trajectory, manipulator state, manipulator cartesian, manipulator tooling |
+| `component.articulated.power.v1` | articulated power |
+| `component.controlled_stop.v1` | controlled stop |
 
 ## Mobile Base
 
@@ -86,22 +90,14 @@ For mobile robots, R2Kernel separates locomotion, localization, mapping, and nav
 
 ## Gateway Domains
 
-Gateway subsystems expose hardware aggregation roles behind R2Kernel API contracts.
+Gateways connect devices and may use only contracts whose endpoints are all
+Controls: motors, thrusters, inputs and outputs, displays, speakers, microphones,
+cameras, radars, LiDARs, IMUs, force/torque sensors and GNSS receivers. See
+[Gateway Device Contracts](gateway-device-contracts.md) for the list and for the rules.
 
-### API Contracts
-
-| Gateway contract | Meaning |
-|---|---|
-| `api.actuator.servo.v1` | actuator servo `servo_control` Control with cycle identity and typed domain status |
-| `api.io.digital.input.v1` | digital input |
-| `api.io.digital.output.v1` | digital output set/get Procedures |
-| `api.io.digital.timed_output.v1` | digital output Control with command and keep cycles under an update-gap lease |
-| `api.io.analog.input.v1` | analog input |
-| `api.io.analog.output.v1` | analog output |
-| `api.sensor.camera.source.v1` | Control-only camera source cycles |
-| `api.sensor.radar.source.v1` | Control-only integrated rotating-radar sectors for a perception Component |
-| `api.perception.stream.v1` | perception observations and stream state |
-| `api.diagnostics.health.v1` | health observations and diagnostic queries |
+`api.io.digital.input.v1`, `api.io.digital.output.v1`, `api.io.analog.input.v1`,
+`api.io.analog.output.v1`, `api.perception.stream.v1` and `api.diagnostics.health.v1`
+have Events or Procedures. Components provide them.
 
 ## Digital Output Contract Compatibility
 
@@ -122,19 +118,23 @@ support and periodic refresh are required, validity uses the runtime envelope,
 and expired commands are rejected. The contract uses the `r2kernel_sync` clock
 domain and Control envelope timestamps.
 
-A gateway that supports both surfaces declares separate provided interfaces
-for the two contracts. Consumers select the contract matching their output
+A Gateway provides only the timed contract, and a Component provides the Procedure
+contract. Consumers select the contract matching their output
 semantics; the timed contract does not redefine the existing Procedure API.
+`api.io.analog.timed_output.v1` does the same for one analog output. See
+[Device Inputs And Outputs](../reference/device-inputs-and-outputs.md).
 
 ## Tutorial Actuation
 
-The current cleaner tutorial uses the standard `api.actuation.trigger.v1` API
-under its platform-local `trash_disposal` export.
+The incinerator component of the cleaner tutorial provides the standard
+`api.actuation.trigger.v1` API. Apps use it through the `platform` export of the
+compound, as [Platform Actions](platform-actions.md) (preview).
 
 ## Related References
 
 For the canonical definitions, see.
 
 - [API Contract Model](api-contract-model.md)
+- [Gateway Device Contracts](gateway-device-contracts.md)
 - [API Contract Reference](api-contract-reference.md)
 - [Components](components.md)

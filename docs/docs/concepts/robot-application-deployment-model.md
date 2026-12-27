@@ -39,10 +39,10 @@ consume gateway API contracts instead of opening those devices directly.
 
 An application is the selected behavior for the robot.
 
-An app-role subsystem requires the public `api.*` contracts it uses. For example,
-the cleaner app requires `api.motion.articulated.trajectory.v1`; deployment
-binds that requirement to the cleaner compound's `articulated_trajectory` export.
-The app uses a logical requirement name while deployment selects the provider.
+The Cleaner Apps require one [Platform API](../spec/platform-actions.md).
+Each App declares the Actions it needs on that binding. For example, both
+radar Apps can request arm extension, while only the rule-based App requests
+goal navigation. The executor selects the bound Component for each Action.
 
 The application process still appears as a subsystem instance at runtime. The
 top-level `application` field in a deployment selects which app-role subsystem
@@ -70,9 +70,11 @@ also declares the instances, robot slots, and component-to-gateway bindings.
 
 ```yaml
 bindings:
-  app.cleaner.radar.manipulation:
-    to: compound.cleaner.articulated_trajectory
-  compound.cleaner.manipulation:
+  app.cleaner.radar.platform:
+    to: compound.cleaner.platform
+  compound.cleaner.executor:
+    to: component.cleaner_executor.platform_executor
+  component.cleaner_executor.manipulation:
     to: component.manipulation.manipulator
 ```
 
@@ -106,22 +108,22 @@ ID and gives it a platform-local alias.
 
 ```yaml
 requires:
-  incinerator:
-    contract: component.trigger_actuator.v1
+  executor:
+    contract: component.platform_executor.v1
     cardinality: one
     required: true
 exports:
-  trash_disposal:
-    contract: api.actuation.trigger.v1
+  platform:
+    contract: api.platform.v1
     from:
-      requirement: incinerator
+      requirement: executor
 ```
 
-The cleaner's `trash_disposal` alias selects the incinerator component's trigger
-API. The component owns the device meaning and output handling. The compound
-declares the connection; it does not implement a second trigger endpoint or
-translate requests. Task sequencing, retries, and collection order belong to
-the app, while physical mounts remain in the compound.
+The cleaner's `platform` alias selects the API of its executor component. The
+components own the device meaning and output handling. The compound declares the
+connection; it does not implement a second endpoint or translate requests. Task
+sequencing, retries, and collection order belong to the app, while physical
+mounts remain in the compound.
 
 For the manifest fields, see
 [Compound API Exports](../spec/subsystem-binding-manifests.md#compound-api-exports).

@@ -70,6 +70,8 @@ because a published ID keeps its content within its version.
 |---|---|---|
 | `component.articulated.trajectory.v1` | component | [articulated state](api-contract-reference.md#api-motion-articulated-state-v1)<br>[articulated trajectory](api-contract-reference.md#api-motion-articulated-trajectory-v1) |
 | `component.articulated.velocity.v1` | component | [articulated state](api-contract-reference.md#api-motion-articulated-state-v1)<br>[articulated velocity](api-contract-reference.md#api-motion-articulated-velocity-v1) |
+| `component.articulated.power.v1` | component | [articulated power](api-contract-reference.md#api-motion-articulated-power-v1) |
+| `component.controlled_stop.v1` | component | [controlled stop](api-contract-reference.md#api-motion-controlled-stop-v1) |
 | `component.manipulator.v1` | component | [articulated state](api-contract-reference.md#api-motion-articulated-state-v1)<br>[articulated velocity](api-contract-reference.md#api-motion-articulated-velocity-v1)<br>[articulated trajectory](api-contract-reference.md#api-motion-articulated-trajectory-v1)<br>[manipulator state](api-contract-reference.md#api-motion-manipulator-state-v1)<br>[manipulator cartesian](api-contract-reference.md#api-motion-manipulator-cartesian-v1)<br>[manipulator tooling](api-contract-reference.md#api-motion-manipulator-tooling-v1) |
 | `component.gripper.v1` | component | `api.end_effector.gripper.v1` |
 | `component.mobile_base.v1` | component | [locomotion velocity](api-contract-reference.md#api-locomotion-velocity-v1)<br>[velocity reference](api-contract-reference.md#api-locomotion-velocity-reference-v1)<br>[mobile-base state](api-contract-reference.md#api-locomotion-mobile-base-state-v1) |

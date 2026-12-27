@@ -35,12 +35,20 @@ not transport lifecycle.
 | `msg.locomotion.*` | body motion, mobile-base, odometry, and legged payloads |
 | `msg.sensor.*` | sensor calibration and samples |
 | `msg.io.digital.timed_output.v1` | digital output Control cycles with command and keep refresh |
+| `msg.io.analog.timed_output.v1` | the same for one analog output |
+| `msg.io.input.v1` | latest state of all digital and analog inputs of one device |
+| `msg.actuator.thruster.v1` | commands and measured state of the propellers or jets of one device |
 | `msg.control.v1` | public Control-cycle generation, ordering, intent, and state revision |
 | `msg.stream.v1` | stream identity, codec profile, sample lifetime, transfer chunks, and bounded resource limits |
 | `msg.visual.v1`, `msg.sensor.depth.v1` | typed visual and depth raster formats and transfer parts |
 | `msg.sensor.camera.v1`, `msg.sensor.rgbd.v1` | camera calibration, camera source cycles, and paired RGB-D samples |
 | `msg.sensor.radar.v1` | time-stamped rotating sectors, sensor returns, and source cycles without tracked object IDs |
+| `msg.sensor.radar4d.v1` (preview) | all detections of one 4D radar acquisition with range, angles and radial velocity |
 | `msg.sensor.lidar.v1`, `msg.sensor.pointcloud.v1` | native scan/point layouts, samples, and source cycles |
+| `msg.sensor.imu.v1` | inertial samples and source cycles that carry every sample since the last one |
+| `msg.sensor.force_torque.v1` | the same for raw force and torque samples |
+| `msg.media.audio.v1` (preview) | uncompressed audio blocks, microphone cycles, and speaker playback |
+| `msg.motion.articulated.power.v1`, `msg.motion.controlled_stop.v1` | joint drive power, and a latched stop with measured rest |
 | `msg.localization.*`, `msg.mapping.*`, `msg.navigation.*` | estimation and autonomous motion products |
 | `msg.perception.*` | perception queries, detections, and streams |
 

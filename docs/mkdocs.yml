@@ -2,7 +2,7 @@ site_name: R2Kernel Docs
 site_description: Runtime kernel documentation for software-defined robotics with R2Kernel.
 site_url: https://docs.r2kernel.org/
 extra:
-  r2kernel_version: v1.0.2
+  r2kernel_version: v1.1.0
 theme:
   name: material
   custom_dir: overrides
@@ -52,6 +52,7 @@ nav:
       - Runtime Configuration: operate/runtime-configuration.md
       - CLI Tools: operate/cli-tools.md
       - Web Console Manual: operate/web-console-manual.md
+      - Terminal Console: operate/terminal-console.md
       - Time Sync Operations: operate/time-sync-operations.md
       - Web and API Security: operate/web-and-api-security.md
       - Resource Control: operate/resource-control.md
@@ -79,6 +80,7 @@ nav:
       - API:
           - API Guide: api/api-overview.md
           - Subsystem SDK Guide: api/subsystem-sdk-api.md
+          - Rust SDK Guide: api/rust-sdk.md
           - Host Control REST Guide: api/host-control-rest-api.md
           - Host Control WebSocket Guide: api/host-control-websocket-api.md
           - Typed Payload and Codec Guide: api/typed-payload-and-codec.md
@@ -90,7 +92,15 @@ nav:
       - API:
           - API Reference: reference/api-reference.md
           - GNSS Source Control: reference/gnss-source-control.md
+          - IMU Source Control: reference/imu-source-control.md
+          - 4D Radar Source Control (Preview): reference/radar4d-source-control.md
+          - Force/Torque Source Control: reference/force-torque-source-control.md
+          - Device Inputs And Outputs: reference/device-inputs-and-outputs.md
+          - Thruster Control: reference/thruster-control.md
+          - Microphone And Speaker (Preview): reference/microphone-and-speaker.md
+          - Articulated Power And Controlled Stop: reference/articulated-power-and-controlled-stop.md
           - Subsystem SDK Reference: reference/subsystem-sdk-reference.md
+          - Rust SDK Reference: reference/rust-sdk-reference.md
           - Host Control REST Routes: reference/host-control-rest-routes.md
           - Host Control WebSocket Messages: reference/host-control-websocket-messages.md
           - WebSocket Facade: reference/websocket-facade.md
@@ -105,6 +115,8 @@ nav:
           - Control Cycles and Typed Streams: spec/control-cycles-and-streaming.md
           - API Contract Reference: spec/api-contract-reference.md
           - Contracts And Components: spec/contracts-and-components.md
+          - Gateway Device Contracts: spec/gateway-device-contracts.md
+          - Platform Actions (Preview): spec/platform-actions.md
           - Components: spec/components.md
           - Data Types And Binary Encoding: reference/data-types-and-binary-encoding.md
           - Message Theme Taxonomy: reference/message-theme-taxonomy.md

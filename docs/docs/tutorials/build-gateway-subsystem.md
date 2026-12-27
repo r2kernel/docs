@@ -116,6 +116,8 @@ provides:
     visibility: public
   timed_digital_output:
     contract: api.io.digital.timed_output.v1
+  speaker:
+    contract: api.media.speaker.v1
   radar_source:
     contract: api.sensor.radar.source.v1
   gnss_source:
@@ -134,6 +136,10 @@ export it, but it is not a standard robot slot. Radar and GNSS use versioned
 is an antenna position, not a body pose or heading; the Localizer converts it
 to the configured map frame and combines it with odometry.
 
+The robot also has a speaker, and you hear the burner through it. Its contract
+`api.media.speaker.v1` is still a
+[preview](../reference/microphone-and-speaker.md).
+
 ## 2. Read The Gateway Code
 
 ```text
@@ -145,6 +151,7 @@ Focus on `on_initialize()`.
 ```python
 self.register_control_endpoint("servo_control", self._servo_control)
 self.register_control_endpoint("digital_output_control", self._digital_output_control)
+self.register_control_endpoint("speaker_cycle", self._speaker.control)
 self.register_control_endpoint("digital_output_set", self._set_digital_output)
 self.register_control_endpoint("digital_output_readback", self._get_digital_output)
 self.register_control_endpoint("radar_cycle", self._radar_cycle)
@@ -169,6 +176,11 @@ existing one-shot gripper behavior without exposing Procedures on the Gateway.
 used for periodic disposal output: a `command` cycle sets the output and later
 `keep` cycles maintain it within the binding's update-gap lease. When the lease
 lapses, the Gateway's watchdog turns the output off.
+`speaker_cycle` works in the same way: the component sends audio in `command`
+cycles and refreshes the playback with `keep` cycles. When the component falls
+silent, so does the speaker. The code is in `speaker_output.py`. A request there only
+fills a queue, and a separate thread feeds the sound device, so a slow device never
+delays a Control.
 `servo_control` is the actuator-servo Control surface from
 `api.actuator.servo.v1`. Each request carries a `ControlCycle` and an
 `ActuatorCommand` whose target names the commanded axes; the response reports
@@ -176,8 +188,8 @@ lapses, the Gateway's watchdog turns the output off.
 as a Control endpoint. `radar_cycle` returns prepared sensor sectors with acquisition
 times and range/bearing returns; it never returns simulator object IDs or
 world-state coordinates. The perception Component alone turns those samples
-into tracked application observations. Components keep their application-facing
-Procedures and Events; they call or publish through their own contracts.
+into tracked observations. The Cleaner executor reads them through the
+perception Component's `scan` Procedure.
 `gnss_cycle` returns the latest receiver-shaped sample with an immutable sample
 identity. A receiver's `no_fix` state is distinct from the absence of a new
 sample. It does not return simulator truth or a localizer pose.
@@ -224,10 +236,30 @@ endpoints.
 | --- | --- | --- |
 | `servo_control` control | mobile and manipulation components | applies base or arm actuator commands through the servo gateway surface |
 | `digital_output_control` control | incinerator component through `timed_digital_output` | sets the disposal output with `command`, maintains it with `keep` under an update-gap lease, and turns it off when the lease lapses |
+| `speaker_cycle` standard Control | incinerator component through `speaker` | plays audio while the component refreshes it, and falls silent when it does not |
 | `digital_output_set` custom `digital_io` Control | gripper component | preserves the tutorial's one-shot output-setting behavior |
 | `digital_output_readback` custom `digital_io` Control | gripper component | reads the output state |
 | `radar_cycle` standard Control | perception component | poll prepared, time-stamped sectors from the integrated rotating radar |
 | `gnss_cycle` standard Control | localizer component | polls the latest antenna-frame WGS84 fix; the Localizer handles map conversion and odometry orientation |
+
+### Four Data Flows
+
+These endpoints show the four ways in which data flows between a Gateway and a
+Component. Other devices use the same four, so this gateway is also the pattern for
+them.
+
+| Data flow | In this gateway | Other devices with this flow |
+| --- | --- | --- |
+| **Periodic command:** the Component sends a new command every cycle. | wheels and arm, `servo_control` | thrusters |
+| **Held output:** the Component sends a command once and refreshes it. Without a refresh the output goes to its safe state. | incinerator, `digital_output_control`, and speaker, `speaker_cycle` | analog outputs |
+| **Every sample:** the Component asks for what follows its last sample, and sees a loss. | rotating radar, `radar_cycle` | IMUs, 4D radars, force/torque sensors, microphones |
+| **Latest value:** the Component asks for the newest sample. Older ones no longer matter. | GNSS receiver, `gnss_cycle` | digital and analog inputs |
+
+Cameras, depth sensors and LiDARs use a fifth flow, because one sample is too large
+for one response: it arrives in parts. This robot has no such device.
+
+[Gateway Device Contracts](../spec/gateway-device-contracts.md) lists the contract
+for every kind of device, with a link to its reference.
 
 Reset, spawn, and world-state sync are not listed because they belong to the
 provided simulator API. The world is visible, but it is not the robot-facing
@@ -240,7 +272,7 @@ robot. For now, read the file and check the registered endpoint names against
 the contracts.
 
 ```text
-rg -n "register_control_endpoint|register_procedure|register_event_publish" tutorials/subsystems/gateway.device_gateway/device_gateway.py
+grep -nE "register_control_endpoint|register_procedure|register_event_publish" tutorials/subsystems/gateway.device_gateway/device_gateway.py
 ```
 
 Only Control registrations should appear in the Gateway code. The API
@@ -260,7 +292,8 @@ flowchart LR
 
 The simulator can exist before the gateway starts. The R2Kernel gateway subsystem is
 the device adapter that exposes a Control-only robot-facing boundary. Components
-provide the application-facing Events, Procedures, and Operations.
+provide Events, Procedures, and Operations to other Components. In Step 4 the
+Cleaner executor adapts these interfaces to the application-facing platform API.
 
 ## Verify
 
@@ -271,7 +304,7 @@ r2kernel subsystem status gateway.device_gateway
 ```
 
 Then inspect the platform plan that will later assign the same gateway package
-to three robot slots.
+to four robot slots.
 
 ```text
 r2kernel deploy plan tutorials/deployments/stages/robot.deployment.yaml

@@ -202,7 +202,7 @@ r2kernel frame graph
 Resolve one frame into another.
 
 ```text
-r2kernel frame lookup component.localizer/map component.manipulation/tool0
+r2kernel frame lookup component.localizer/map component.manipulation/cleaner_gripper
 ```
 
 The same data is available through Host Control REST.

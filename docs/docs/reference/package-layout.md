@@ -9,7 +9,8 @@ The published source surface is split by role.
 
 - `r2kernel` - entry repository with `install.sh`, `r2kernel.repos`, and release
   metadata.
-- `r2kernel-sdk` - Python/C++ SDK source, public specs, C ABI headers, guided
+- `r2kernel-sdk` - Python, C++ and Rust SDK source, public specs, C
+  ABI headers, guided
   tutorials, runnable transport fixtures, managed package tutorials, and
   tutorial support code.
 - `r2kernel-docs` - documentation source for the published docs site.
@@ -76,7 +77,8 @@ Python wheel outputs are platform-specific but CPython ABI-independent
 from a public checkout or when the active Python environment needs to build
 directly from source.
 
-The installed-user SDK surface is Python and C++. Runtime implementation
+An installation contains the Python and C++ SDKs. The Rust SDK is only in
+the SDK repository. Runtime implementation
 languages and internal package layout are not part of the public SDK contract.
 
 ## Public Specs

@@ -31,9 +31,12 @@ the domain message that owns the spatial value.
 
 | Family | Purpose |
 | --- | --- |
-| `msg.actuator.drive.v1` | deterministic drive commands and state |
+| `msg.actuator.drive.v1` | deterministic drive commands and state; deprecated, use `msg.actuator.servo.v1` |
 | `msg.actuator.servo.v1` | low-level joint and actuator servo exchange |
+| `msg.actuator.thruster.v1` | commands and measured state of propellers and jets |
 | `msg.motion.articulated.v1` | generic jointed-mechanism motion |
+| `msg.motion.articulated.power.v1` | drive power state and requests of an articulated device |
+| `msg.motion.controlled_stop.v1` | a latched stop with measured rest |
 | `msg.motion.manipulator.v1` | manipulator task-space, tooling, calibration, and kinematics |
 | `msg.motion.execution.v1` | shared motion execution state and scaling |
 | `msg.locomotion.velocity.v1` | body-velocity commands, acknowledgement, limits, and stop |
@@ -41,6 +44,9 @@ the domain message that owns the spatial value.
 | `msg.locomotion.mobile_base.v2` | odometry whose frames are required and name the provider's `reference` and `body` ports |
 | `msg.locomotion.legged.v1` | gait, contact, balance, and support state |
 | `msg.sensor.camera.v1` | camera intrinsics, stream formats, and camera source cycles |
+| `msg.sensor.imu.v1` | inertial samples and source cycles |
+| `msg.sensor.force_torque.v1` | raw force and torque samples and source cycles |
+| `msg.media.audio.v1` (preview) | audio blocks and the cycles of microphones and speakers |
 | `msg.localization.v1` | pose estimates and localization status |
 | `msg.mapping.v1` | maps and mapping state |
 | `msg.navigation.v1` | goals, paths, feedback, results, and navigation state |

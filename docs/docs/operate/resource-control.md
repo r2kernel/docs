@@ -103,8 +103,8 @@ without `CAP_SYS_ADMIN` get `EBUSY` when they open it. The port returns to them
 when the package closes it. Programs outside R2Kernel keep their usual access,
 so R2Kernel arbitrates a port only among its own packages, as it does for CAN.
 
-The optional device policy instead gives every `ttyS*`, `ttyUSB*`, `ttyACM*` and
-`ttyAMA*` port to group `r2kernel-device` (mode 0660) with a udev rule, so
+The optional device policy instead gives every `ttyS*`, `ttyUSB*`, `ttyACM*`,
+`ttyAMA*` and `ttyTHS*` (Jetson) port to group `r2kernel-device` (mode 0660) with a udev rule, so
 programs outside R2Kernel, including `dialout` users, lose access to them. A
 package that opens its devices itself, without `sandbox.devices: managed`,
 needs it. Install it with the system services:
@@ -616,23 +616,122 @@ on application-level signal acknowledgement alone.
 
 An instance is interrupted when its lease ended without a stop request. This
 happens when `r2kernel-resourced` restarts or is upgraded, because it keeps
-leases in memory, and when the process exits or crashes on its own. Control
-cannot tell these causes apart and records no exit status.
+leases in memory, when the host restarts, and when the process exits or crashes
+on its own. Library updates of the operating system do not restart the service;
+see [Operating System Updates](../reference/installation-reference.md#operating-system-updates).
 
-Control keeps the launch request of an interrupted instance.
-`GET /api/v1/control/packages` lists these instances in
-`interrupted_instances`. The Web Console does not show this field yet. They are
-not running and are not restarted automatically. The 32 most recently started
-requests per package are kept. Replacing or removing the package discards them.
+Control looks for ended leases every `control.status_update_interval` seconds
+(at least 1 s) and writes one line to its log for each interrupted instance. It
+keeps the launch request and records why the instance ended:
+
+| Reason | Meaning |
+| --- | --- |
+| `service_stopped` | `r2kernel-resourced` was stopped or restarted in an orderly way |
+| `host_restarted` | the host was started again after the launch |
+| `exited` | the process ended on its own; the exit code or signal is recorded |
+| `stopped` | somebody ended the lease directly at the resource service |
+| `unknown` | nothing recorded the cause: the resource service was killed or crashed, or the instance ran before an upgrade from 1.0.x |
+
+After a crash of the resource service the programs can still run, and the
+service does not start until they are retired. Follow
+[Recover after a resource daemon crash](../reference/resource-authority.md#recover-after-a-resource-daemon-crash)
+first.
+
+The Web Console (**Packages**) and the terminal Console show interrupted
+instances with the reason. `GET /api/v1/control/packages` lists their IDs in
+`interrupted_instances` and the details in `interruptions`. They are not running
+and are not restarted automatically. The 32 most recently started requests per
+package are kept. Replacing or removing the package discards them.
+
+### Start Interrupted Instances Again
+
+```bash
+r2kernel package recover --list        # show the instances, the reasons and the last start
+r2kernel package recover               # show them, ask, and start the selected ones
+r2kernel package recover camera_front  # start only this instance, whatever the reason
+```
+
+!!! warning
+    A program can move the robot as soon as it starts. The tutorial Apps with
+    `behavior.auto_start` do. Make sure that nobody is near the robot before you
+    confirm.
+
+The command starts each instance once, with its recorded request. Providers
+start before the instances that are bound to them; otherwise the order is
+gateway, component, compound, app. It waits until an instance has registered
+with Control (`--wait`, 8 s by default) before it starts the next one. When a
+program ends again before that, the command reports its exit code. An instance is
+skipped when a provider named in its launch bindings did not come back. Bindings
+made later with `r2kernel subsystem bind` are not checked.
+
+- Without a name, only instances with the reason `service_stopped` or
+  `host_restarted` are selected. Instances with the reason `exited`, `stopped`
+  or `unknown` are listed but not started: name them, or use `--all` for every
+  instance. Two packages can use the same instance ID; then write
+  `<package>/<instance>`. An unknown name starts nothing.
+- `unknown` means that nothing recorded why the instance ended. The request can
+  be old, so check the start time in the list first.
+- `--yes` starts without a question, for scripts. It selects the same instances
+  as the question would; with `--json`, `not_selected` lists the others.
+- An instance that already runs again is refused, never stopped.
+- Programs started with `r2kernel deploy up` or `r2kernel launch run` have no
+  request in Control. After an orderly service stop the command names them; run
+  the original command again. The list shows when each of them ended. An entry
+  stays until the instance is started again or the host restarts.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Every selected instance started, `--list` was used, or no instance was selected |
+| `1` | The question was not answered with yes; nothing was started |
+| `2` | Error, for example a wrong option, an unknown instance name, no terminal to ask on without `--yes`, or no connection to Control |
+| `3` | At least one instance failed, was skipped or did not register in time |
+
+**After an upgrade from 1.0.x**, instances that ran before the upgrade have the
+reason `unknown`: 1.0.x recorded neither the reason nor the host boot. Look at
+the list, then start the instances by name or with `--all`.
+
+The other operations act on one instance:
 
 - `restart` launches the instance again with its original parameters, bindings,
   runtime directory and resource overrides. With one interrupted instance and
   none running, the instance selector may be omitted. If the launch is refused,
-  the request stays retained and other packages can still start.
+  the request stays retained and other packages can still start. If it is not
+  known whether the launch happened, or a running instance was already stopped
+  for it, other starts are refused until this instance is restarted or stopped;
+  the refusal names it.
 - `stop` discards the retained request and any pending restart recovery of that
   instance.
 - `start` with the same instance ID is a new request and replaces the retained
   one.
+
+### Packages That Cannot Be Used
+
+Control checks the packages under `packages.additional_paths` each time it reads
+the package store. A package with a damaged manifest, a specification that uses
+a [reserved ID](../spec/versioning-resolution.md), or a package ID that a second
+directory also uses is not available: it cannot be started or restarted, and its
+specifications are not used. The other packages are not affected.
+`r2kernel package list` and both Consoles show it with the directory and the reason.
+`GET /api/v1/control/packages` names it in `invalid_packages`:
+
+```json
+{
+  "package_id": "acme.vision",
+  "package_dir": "/srv/robot/packages/acme.vision",
+  "error": "contracts.spec_roots entry `spec`: msg.media.acme.v1 uses the standard prefix msg.media; use a vendor segment such as msg.<vendor>.*",
+  "running_instances": [],
+  "interrupted_instances": ["vision"]
+}
+```
+
+`package_id` is `null` when the ID is not known. Launch requests are kept until
+the package is repaired, and `stop` still ends a running instance. A later
+release can reserve more IDs, so check this list after an upgrade.
+
+A package whose manifest was changed while an instance runs is listed as well.
+Control refuses to stop that instance, because the installed package is no longer
+the one that was started. Restore the manifest first, or end the lease with
+`r2kernel resource stop <lease-id>`.
 
 ## Direct Execution
 

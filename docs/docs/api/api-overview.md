@@ -5,7 +5,7 @@ guide, not the exhaustive API catalog.
 
 There are two primary API surfaces.
 
-- **Subsystem SDK API** - the Python and C++ API used by subsystem authors inside a subsystem.
+- **Subsystem SDK API** - the Python, C++ and Rust API used by subsystem authors inside a subsystem.
 - **Host Control API** - the REST and WebSocket API exposed by the host control backend for the Web Console, automation, monitoring, app management, and external integration.
 
 Choose the API by where the code runs.
@@ -30,10 +30,18 @@ For table-oriented lookup, use [API Reference](../reference/api-reference.md).
 | Page | Use when |
 | --- | --- |
 | [Subsystem SDK API](subsystem-sdk-api.md) | Learning the subsystem-author API flow in Python or C++ |
+| [Rust SDK](rust-sdk.md) | Learning the same flow in Rust |
 | [Host Control REST API](host-control-rest-api.md) | Learning how operator tools, automation, deployment checks, and app management clients use HTTP |
 | [Host Control WebSocket API](host-control-websocket-api.md) | Learning how browser or outside-runtime clients observe Events or invoke Procedure/Operation calls |
 | [Typed Payload and Codec](typed-payload-and-codec.md) | Understanding typed message refs, codec behavior, and the private transport metadata boundary |
 | [GNSS Source Control](../reference/gnss-source-control.md) | Receiver-reported fixes, acquisition time, uncertainty, and localization boundaries |
+| [IMU Source Control](../reference/imu-source-control.md) | Reading every sample of an IMU, also with several consumers |
+| [4D Radar Source Control (Preview)](../reference/radar4d-source-control.md) | Reading every frame of a 4D radar |
+| [Force/Torque Source Control](../reference/force-torque-source-control.md) | Reading every sample of a force/torque sensor, and its sign |
+| [Device Inputs And Outputs](../reference/device-inputs-and-outputs.md) | Reading inputs and holding digital and analog outputs |
+| [Thruster Control](../reference/thruster-control.md) | Arming and commanding propellers and jets |
+| [Microphone And Speaker (Preview)](../reference/microphone-and-speaker.md) | Recording without a loss, and playing audio that stops with its consumer |
+| [Articulated Power And Controlled Stop](../reference/articulated-power-and-controlled-stop.md) | Powering an articulated device and confirming that it is at rest |
 
 Use these Reference pages when you need the catalog.
 
@@ -60,8 +68,9 @@ Runtime SDK APIs are provided by language SDKs.
 
 - Python - `r2kernel.wrapper.GatewaySubsystem`, `ComponentSubsystem`, `CompoundSubsystem`, `AppSubsystem`
 - C++ - `r2kernel::wrapper::GatewaySubsystem`, `ComponentSubsystem`, `CompoundSubsystem`, `AppSubsystem`
+- Rust - the trait `r2kernel::Subsystem` with one of the four roles
 
-The public subsystem-author SDK surface is Python and C++. Runtime implementation
+The public subsystem-author SDK surface is Python, C++ and Rust. Runtime implementation
 details are not part of the integration contract.
 
 Language-specific syntax may differ, but declare/register/lifecycle semantics,

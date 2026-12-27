@@ -169,6 +169,12 @@ Runtime lifecycle and OS process control are separate.
 | Process `terminate` | Stops the managed resource lease, sends `SIGTERM`, then escalates to `SIGKILL` if the process scope does not exit in the grace window. |
 | Process `kill` | Immediately sends `SIGKILL` to the managed process scope. |
 
+The grace window is three seconds. After `SIGTERM` the SDK refuses new requests, waits
+up to one second for running Control and Procedure handlers and then calls
+`on_terminate`. Keep that hook short and make the outputs safe first. In C++ and Rust,
+running Operations are also asked to cancel. A C++ Operation handler that does not
+return delays the hook.
+
 Process actions only work for managed subsystem packages that have a resource
 lease. Direct-run subsystem processes can still receive lifecycle requests, but
 the runtime does not arbitrarily kill unmanaged shell, IDE, or debugger

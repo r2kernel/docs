@@ -179,12 +179,20 @@ or codec performance.
 | --- | --- | --- |
 | `api.actuator.servo.v1` | `servo_control` | `ServoControlRequest` / `ServoControlResponse` |
 | `api.io.digital.timed_output.v1` | `digital_output_control` | `TimedOutputControlRequest` / `TimedOutputControlResponse` |
+| `api.io.analog.timed_output.v1` | `analog_output_control` | `AnalogTimedOutputControlRequest` / `AnalogTimedOutputControlResponse` |
+| `api.io.input.source.v1` | `io_input_cycle` | `IoInputCycleRequest` / `IoInputCycleResponse` |
+| `api.actuator.thruster.v1` | `thruster_control` | `ThrusterControlRequest` / `ThrusterControlResponse` |
 | `api.media.display.v1` | `display_cycle` | `DisplayControlRequest` / `DisplayControlResponse` |
+| `api.media.speaker.v1` (preview) | `speaker_cycle` | `SpeakerControlRequest` / `SpeakerControlResponse` |
 | `api.sensor.camera.source.v1` | `camera_cycle` | `CameraCycleRequest` / `CameraCycleResponse` |
 | `api.sensor.depth.source.v1` | `depth_cycle` | `DepthCycleRequest` / `DepthCycleResponse` |
 | `api.sensor.rgbd.source.v1` | `rgbd_cycle` | `RgbdCycleRequest` / `RgbdCycleResponse` |
 | `api.sensor.radar.source.v1` | `radar_cycle` | `RadarCycleRequest` / `RadarCycleResponse` |
+| `api.sensor.radar4d.source.v1` (preview) | `radar4d_cycle` | `Radar4dCycleRequest` / `Radar4dCycleResponse` |
 | `api.sensor.gnss.source.v1` | `gnss_cycle` | `GnssCycleRequest` / `GnssCycleResponse` |
+| `api.sensor.imu.source.v1` | `imu_cycle` | `ImuCycleRequest` / `ImuCycleResponse` |
+| `api.sensor.force_torque.source.v1` | `force_torque_cycle` | `ForceTorqueCycleRequest` / `ForceTorqueCycleResponse` |
+| `api.sensor.microphone.source.v1` (preview) | `microphone_cycle` | `MicrophoneCycleRequest` / `MicrophoneCycleResponse` |
 | `api.sensor.lidar.source.v1` | `lidar_cycle` | `LidarCycleRequest` / `LidarCycleResponse` |
 | `api.sensor.pointcloud.source.v1` | `pointcloud_cycle` | `PointCloudCycleRequest` / `PointCloudCycleResponse` |
 
@@ -192,7 +200,8 @@ Each source response can report `no_new_sample`; each part retains its original
 sample times regardless of when it is polled. The rotating-radar source reports
 one bounded azimuth sector at a time, including acquisition interval, sensor
 frame, revolution and sample IDs, and individual range/bearing/velocity/signal
-returns. Its `revolution_complete` flag marks the sector that closes one turn;
+returns. Radial velocity is positive when the target moves away. Its
+`revolution_complete` flag marks the sector that closes one turn;
 it does not turn a sector into a full-circle snapshot. Repeated polling after a
 history gap or source-session change requires resynchronization. Neither a
 Gateway nor this message family supplies object identities or world positions;
@@ -200,6 +209,16 @@ tracking and app queries belong to a Component. The display response distinguish
 part receipt, unit completion, decoding, renderer submission, and physical
 presentation. `presented` is valid only when the implementation has a defined
 observation for that stage.
+
+The IMU source returns every sample after the consumer's cursor instead of the
+latest one, because its consumers integrate. See
+[IMU Source Control](../reference/imu-source-control.md). The
+[force/torque source](../reference/force-torque-source-control.md) and the
+[microphone](../reference/microphone-and-speaker.md) do the same. The 4D radar source returns
+the next frame after the cursor. See
+[4D Radar Source Control](../reference/radar4d-source-control.md). The input source
+returns the latest state of every input. See
+[Device Inputs And Outputs](../reference/device-inputs-and-outputs.md).
 
 The cleaner tutorial demonstrates the radar and GNSS payloads with
 Control-only Gateway interfaces. The GNSS source uses the sample-exchange
@@ -226,7 +245,7 @@ The R2Kernel 1.0 dictionary has one contract for each of these surfaces:
 
 | Surface | Contract | Behavior |
 | --- | --- | --- |
-| Actuator servo | `api.actuator.servo.v1` | One `servo_control` Control. `ServoControlRequest` carries a `ControlCycle` and an `ActuatorCommand`; `ServoControlResponse` reports the cycle, `applied`, `rejected`, or `device_error`, and an optional `ActuatorState`. Refresh mode is `command_refresh`. |
+| Actuator servo | `api.actuator.servo.v1` | One `servo_control` Control. `ServoControlRequest` carries a `ControlCycle` and an `ActuatorCommand`; `ServoControlResponse` reports the cycle, `applied`, `rejected`, or `device_error`, and an optional `ActuatorState`. Refresh mode is `command_refresh`. See [the recommended codes and units](gateway-device-contracts.md#servo). |
 | Timed digital output | `api.io.digital.timed_output.v1` | One `digital_output_control` Control. A `command` cycle establishes or replaces the output state; a `keep` cycle maintains the same positive state revision without a payload. The binding selects the update-gap lease. |
 | Digital output Procedures | `api.io.digital.output.v1` | `set_digital_output` and `get_digital_output` Procedures. A Gateway does not expose Procedures; a Component may adapt them to its app-facing contract. |
 | Camera | `api.sensor.camera.source.v1` | Control-only `camera_cycle` source with `msg.sensor.camera.v1` intrinsics and stream formats. There is no separate camera Event contract. |

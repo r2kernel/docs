@@ -59,7 +59,7 @@ wizard asks for remaining choices.
 | `--existing-prefix overwrite` or `abort` | Confirm replacement of an existing R2Kernel installation, or stop. This does not authorize overwriting unrelated directories. |
 | `--path-mode print`, `shell-rc`, or `none` | Print the environment command, add it to a shell profile, or leave shell setup unchanged. |
 | `--shell-rc PATH` | Select the shell profile for `--path-mode shell-rc`. |
-| `--system-services install` or `skip` | Register managed systemd services, or defer registration. |
+| `--system-services install` or `skip` | Register managed systemd services, or defer registration. On an upgrade, `skip` keeps the earlier service units. |
 | `--system-service-config PATH` | Use a custom runtime configuration for service registration. |
 | `--console-login on` or `off` | Select Console login. Existing settings are inherited when omitted. |
 | `--console-password-file PATH` | Read a new Console password from a private file. Do not put passwords in command arguments. |
@@ -145,8 +145,8 @@ off a VPN or container bridge; see
 wizard asks for this setting only when it registers the services itself.
 
 The serial device policy is opt-in. `--device-policy install` adds a udev rule
-that gives every `ttyS*`, `ttyUSB*`, `ttyACM*` and `ttyAMA*` port to group
-`r2kernel-device`, so programs outside R2Kernel lose access to them.
+that gives every `ttyS*`, `ttyUSB*`, `ttyACM*`, `ttyAMA*` and `ttyTHS*` (Jetson)
+port to group `r2kernel-device`, so programs outside R2Kernel lose access to them.
 `--device-policy skip`, the default on a host without the rule, leaves the
 ports to the system. Without the option, a rule that is already installed is
 kept. The installer takes the same option (or `R2KERNEL_DEVICE_POLICY`); see
@@ -164,6 +164,30 @@ Control and managed packages) and `r2kernel-control` (the Console TLS key; only
 Control, and only when the Control service is registered). It creates those
 that do not exist and records them for the uninstaller.
 
+### Operating system updates
+
+Ubuntu installs security updates every day and then restarts services that still
+use a replaced library (`needrestart`). A restart of `r2kernel-resourced` stops
+every managed App. The service installation therefore writes
+`/etc/needrestart/conf.d/r2kernel.conf`, which excludes the R2Kernel services from
+these automatic restarts. `needrestart` still lists them. A file with this name that
+R2Kernel did not write is kept, and the installer says so.
+
+An updated library takes effect in the R2Kernel services at their next restart.
+Plan one after security updates, at a time when the Apps can stop: restart the
+host, or run
+
+```bash
+sudo systemctl restart r2kernel-resourced r2kernel-control
+r2kernel package recover
+```
+
+The exclusion covers only `needrestart`. An automatic reboot, for example
+`Unattended-Upgrade::Automatic-Reboot`, or another tool that restarts services
+still stops the Apps.
+
+### Accounts and custom configurations
+
 Custom configurations and credential stores require the matching command and
 permissions. Keep the installer-provided command when it names a custom config.
 Use [CLI Tools](../operate/cli-tools.md),
@@ -172,10 +196,22 @@ Use [CLI Tools](../operate/cli-tools.md),
 
 ## Replacing an installation
 
-A prerelease or unknown-version installation must be removed before installing
-1.0.0. Back up configuration and credentials first: uninstall removes the
-R2Kernel-managed configuration and runtime state. Use that installation's own
-uninstaller, then run the normal install command again.
+The installer upgrades an older final release in place. Remove any other
+installation first, with its own uninstaller, and then run the normal install
+command again:
+
+- a prerelease, or an installation whose version cannot be read
+- a newer version than the one you install. Installers of 1.1.0 and later refuse
+  to go back to an older version. Earlier installers do not check this, so remove
+  the newer version yourself before you install one of them.
+
+Back up configuration, credentials and packages before you remove an
+installation: uninstall deletes the R2Kernel-managed configuration and runtime
+state.
+
+An upgrade with `--system-services skip` replaces the programs and keeps the
+service units of the earlier release. The installer says so and prints the
+command that installs the new units.
 
 Keep runtime, SDK environments, SDK-linked subsystem binaries, and federation
 hosts on matching versions. Version-specific changes belong in the
@@ -187,6 +223,12 @@ applications before replacement. If an upgrade fails after services stop, leave
 them stopped, correct the reported cause, and rerun the installer with the same
 prefix. Do not manually start services against a partially replaced runtime or
 remove its recovery metadata to bypass a refusal.
+
+Some steps are not needed to run R2Kernel. If one of them fails, the installer
+prints a warning and continues: the `needrestart` exclusion, the time sync
+packages `linuxptp` and `ethtool`, and the services for Terminal login and HTTPS
+settings. A service that was stopped before an upgrade stays stopped. In both
+cases the installer names what to do.
 
 ## Uninstall
 
@@ -212,6 +254,8 @@ Outside the prefix, the uninstaller of a system installation removes the host
 state that installation set up:
 
 - its service units and `/usr/local/bin/r2kernel-config`
+- `/etc/needrestart/conf.d/r2kernel.conf`, once no other installation's R2Kernel
+  services are registered
 - its resource authority policy under `/etc/r2kernel` and the package cgroup
 - the approved-package snapshot cache `/var/lib/r2kernel-approved-packages`
   that earlier 1.0.0 candidates created, if present
@@ -236,9 +280,11 @@ observational preflight: final live-resource checks happen after services stop.
 | --- | --- |
 | Python cannot create a virtual environment with pip | Install the matching `python3-venv` package, then retry. |
 | Prefix is unrelated or unsafe | Choose a dedicated installation directory; preserve its existing contents. |
-| Existing version must be removed first | Back up configuration and credentials and use that installation's own uninstaller. |
+| Existing version must be removed first, or is newer than this release | Back up configuration and credentials and use that installation's own uninstaller. |
+| Registered services keep their earlier service units | Run the service installation command from the message. |
 | Service or resource-policy check refuses a change | Inspect the named configuration, service, or resource and correct the reported cause before retrying. |
-| Installation or upgrade was interrupted | Rerun the installer for the same prefix after resolving its error; retain recovery metadata. |
+| Installation or upgrade was interrupted | Resolve the reported error and rerun the installer for the same prefix. It first restores the previous runtime and configuration when the interruption had moved them away. |
+| The installer keeps a `.runtime-update-*` directory | Its configuration differs from the installed one. Compare `previous/config.yaml` and `previous/config.override.yaml` with the files in `<prefix>/runtime`, then remove the directory. |
 
 For further diagnosis, use [Troubleshooting](../operate/troubleshooting.md).
 Installed paths are listed in [Runtime Layout](runtime-layout.md) and

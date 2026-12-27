@@ -49,6 +49,11 @@ an app-facing API contract makes that contract ineligible, even when the app
 reaches it through a compound export. Platform-specific adapters remain
 components even when they wrap only one gateway channel.
 
+An App that requires `api.platform.v1` declares its [Platform Actions](platform-actions.md)
+in `requires.<name>.actions`. Its `required` and `optional` lists select the
+versioned Actions for that binding. The Component maps them to providers in
+its own `platform.catalog`.
+
 Role compatibility is part of binding validation. Apps may bind directly to a
 component or to a component-backed compound export, but never to a gateway.
 Components may bind to gateways. Compounds may require component bundles and
@@ -71,6 +76,20 @@ surface seen by robot slots and applications. Internal interfaces are allowed
 for mechanics tutorials, tests, and private wiring, but they do not claim
 product compatibility. A platform slot or compound export cannot be backed by
 an internal interface.
+
+A subsystem's own manifest, and every bound interface, needs contracts that the
+installed dictionary or the package carries. A deployment may list subsystems
+whose packages this process cannot read. An unknown `api.*` or `component.*`
+contract there is an error only when something is connected to it: a binding,
+directly or through a compound export, a robot slot, or a requirement that is
+not `required: false`. Otherwise the deployment loads, the SDK gives the
+interface the visibility `unresolved` and logs one warning at start. Binding to
+it later fails.
+
+One subsystem has one handler and one type per endpoint name. Do not provide two
+contracts that give a name different types, such as
+`api.locomotion.mobile_base.state.v1` and `api.diagnostics.health.v1`, which both
+have `clear_fault`. `r2kernel package validate` warns about such a pair.
 
 For a typed internal binding, reference an `api.*` contract from a package-local
 spec root on both sides and declare that root in `package.yaml` under

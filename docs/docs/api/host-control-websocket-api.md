@@ -154,6 +154,13 @@ The browser does not call the native Control runtime directly. The control
 backend resolves the target subsystem and invokes Procedure or Operation through
 the native runtime boundary.
 
+`params`, `result` and `state_payload` are JSON. A message field of the type `bytes` is
+text with two lowercase hexadecimal digits for each byte: the bytes `01 ab` are `"01ab"`,
+and an empty field is `""`. An example is `detail` in the reply of
+`api.end_effector.gripper.v1`. Only `payload_b64` of an [Event message](#event-message)
+is base64, because it holds the whole message. A Python handler gets a `bytes` field of
+`params` as this text.
+
 ### Ping
 
 ```json
@@ -209,7 +216,17 @@ Response example.
   "request_id": "op-1",
   "target": "arm",
   "operation": "move_j",
-  "params": {"positions": [0.0, 0.1, 0.2]},
+  "params": {
+    "waypoints": [
+      {
+        "q": {"values": [0.0, 0.1, 0.2]},
+        "radius": 0.0,
+        "vel": 1.0,
+        "cornering_vel": 0.0,
+        "acc": 1.0
+      }
+    ]
+  },
   "timeout_ms": 1000
 }
 ```

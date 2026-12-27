@@ -277,7 +277,9 @@ scope. If another daemon or recovery operation owns it, recovery is refused.
 Missing kernel support or incomplete retirement is an explicit error. Only exact
 managed scopes are eligible: unknown or legacy scopes require explicit root
 administration and are never killed or adopted automatically. Restart the
-resource daemon and launch packages again after recovery. Before migrating a
+resource daemon and launch packages again after recovery;
+[`r2kernel package recover`](../operate/resource-control.md#start-interrupted-instances-again)
+starts those that Control had launched. Before migrating a
 legacy installation, stop its existing package instances; legacy instances
 outside the provisioned subtree cannot be adopted safely.
 
@@ -327,7 +329,7 @@ installation has passed it.
 
 ## Privileged time-sync storage
 
-Managed time-sync services require `R2KERNEL_TIME_SYNC_CONTROLLER_UID` (the actual Control UID) and `R2KERNEL_RUNTIME_IPC_GROUP` in their root-protected units. The override directory `/run/r2kernel/time-sync` belongs to Control:IPC-group with mode `0750`; `timesyncd.override.json` belongs to Control:IPC-group with mode `0600`. The root supervisor's log directory belongs to root:IPC-group with mode `0750`, and its status/log files use `0640`; the unit uses `UMask=0027`. IPC members, including ordinary operators and the package account, may read shared root-owned status through the protected output policy. Only root may write those output files; the controller/root override policy remains separate. Packages cannot replace overrides or output files. Root override writes preserve the provisioned Control owner.
+Managed time-sync services require `R2KERNEL_TIME_SYNC_CONTROLLER_UID` (the actual Control UID) and `R2KERNEL_RUNTIME_IPC_GROUP` in their root-protected units. The override directory `/run/r2kernel/time-sync` belongs to Control:IPC-group with mode `0750`, and the unit creates it when it is missing, as after a reboot; `timesyncd.override.json` belongs to Control:IPC-group with mode `0600`. The root supervisor's log directory belongs to root:IPC-group with mode `0750`, and its status/log files use `0640`; the unit uses `UMask=0027`. IPC members, including ordinary operators and the package account, may read shared root-owned status through the protected output policy. Only root may write those output files; the controller/root override policy remains separate. Packages cannot replace overrides or output files. Root override writes preserve the provisioned Control owner.
 
 The supervisor rejects symlinks, non-regular or multiply linked files, unexpected owners/groups, writable ancestors and legacy permissions before consuming an override or opening output. Missing overrides are optional; malformed or unsafe overrides fail explicitly, even when stale. Upgrade unsafe legacy directories/files only after an operator reviews their contents and explicitly restores the documented owners and permissions. The installer does not silently adopt those objects. A missing privileged supervisor does not permit Control to widen root log permissions or select another output path.
 

@@ -4,13 +4,14 @@
 |---|---|---|
 | `message` | typed payload schema | `spec/messages` |
 | `API contract` | one endpoint-level API contract for one semantic namespace | `spec/apis` |
+| [Platform Action](platform-actions.md) (preview) | versioned behavior and payload references on a shared platform binding | `spec/actions` |
 | `component` | compatibility bundle for component-role subsystems, composed from APIs plus explicit spatial conformance | `spec/components` |
 | `compound export` | declarative app-facing projection of one component conformance API | subsystem `exports` |
 | `robot manifest` | reusable platform declaration: parts and component/gateway slots | `tutorials/robot/r2kernel.robot.yaml` |
 | `application` | app-role subsystem requirements for exported APIs | `tutorials/subsystems/app.cleaner.teleop/subsystem.yaml` |
 
 - `message` is the data layer
-- the primitive spec families are `message`, `API contract`, and `component`
+- an optional `action` defines behavior an App can request through `api.platform.v1`
 - `API contract` means one namespace-aligned endpoint contract
 - one API contract may declare multiple Event, Control, Procedure, and Operation surfaces
 - `component` means a recognizable component-role subsystem contract composed from one or more API contracts
@@ -49,6 +50,7 @@ lateness. These fields are not duplicated across ordinary payload messages.
 - [API Contract Model](api-contract-model.md)
 - [API Contract Reference](api-contract-reference.md)
 - [Components](components.md)
+- [Gateway Device Contracts](gateway-device-contracts.md)
 - [Robot/Application/Deployment Manifests](robot-application-deployment-manifests.md)
 - [Domain Coverage](domain-coverage.md)
 - [Versioning and Resolution](versioning-resolution.md)

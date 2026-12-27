@@ -69,7 +69,9 @@ Installed packages are treated as read-only artifacts. When R2Kernel is installe
 under `<prefix>`, package instance state defaults to
 `<prefix>/var/run/packages/<uid>/<instance-id>`, where `<uid>` is the user
 the resource broker runs the package as, instead of being written back into
-the package directory. Stopping an instance keeps this directory, including
+the package directory. The SDKs keep the log and the settings of a subsystem in
+its folder `userdata`, unless the program names another one. Stopping an
+instance keeps this directory, including
 `logs/stdout.log` and `logs/stderr.log`; the next start of the same instance
 ID uses it again. Uninstalling a package removes its installed files and its
 registry entry but not its instances' runtime directories, which belong to

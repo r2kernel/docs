@@ -74,8 +74,8 @@ before the readiness check.
 
 ## Existing installations { #clean-installs-and-upgrades }
 
-Before replacing a prerelease or an installation whose version is unknown,
-back up its configuration and credentials, then remove it with its own
+Before replacing a prerelease, a newer version or an installation whose version is
+unknown, back up its configuration and credentials, then remove it with its own
 uninstaller. See
 [Replacing an installation](../reference/installation-reference.md#replacing-an-installation).
 

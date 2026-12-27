@@ -7,13 +7,21 @@ see [R2Kernel Releases](https://github.com/r2kernel/r2kernel/releases).
 ## Supported Targets
 
 Runtime bundles target Linux `x86_64` and `aarch64`. The documented installation
-path targets Ubuntu/Debian. The `aarch64` bundles are built but have not been
-qualified by running them on ARM hardware. macOS and Windows are not runtime
-deployment targets.
+path targets Ubuntu/Debian. macOS and Windows are not runtime deployment targets.
 
-The public subsystem SDKs are Python and C++. They expose the same features and
-validation rules; see the [Subsystem SDK Reference](subsystem-sdk-reference.md)
-for naming differences. No other language SDK is published. The C ABI of the
+The `aarch64` bundles are not qualified for ARM hardware in general. A test build of
+1.1.0 was run on one Jetson Orin Nano: a fresh installation with system services, a
+reboot, the single-host release tests with Python, C++ and Rust, the two-host release
+tests together with one `x86_64` host, and managed packages that open CAN, UDP and serial
+devices through the resource broker. Upgrades on `aarch64` and other ARM computers were
+not tested.
+
+The public subsystem SDKs are Python, C++ and Rust. They follow the same
+validation rules. The [Subsystem SDK Reference](subsystem-sdk-reference.md) lists
+the Python and C++ names, and the [Rust SDK](../api/rust-sdk.md) has its own guide
+with its [compatibility rules](../api/rust-sdk.md#compatibility). Rust was tested
+with simulated devices, not with a physical sensor. No other language SDK is
+published. The C ABI of the
 communication library `libr2kernel_comm` (`r2kernel_comm.h`,
 `r2kernel_comm_control.h`) is the low-level interface used by those SDKs.
 
@@ -30,9 +38,16 @@ host in a federation or PTP domain together. There is no mixed-version transport
 fallback. The C++ SDK and C ABI use the 1.x ABI baseline; compatible ABI versioning
 does not make arbitrary runtime/SDK combinations supported.
 
-An existing prerelease or installation without a readable final version requires
-a clean installation. Keep configuration and credentials you need, then follow
-[Installation](../getting-started/installation.md). Historical rename lists and
+There is one tested exception, for the time of an upgrade: on one host, Control 1.1.0
+works with programs that use the 1.0.2 SDK, and Control 1.0.2 with programs that use the
+1.1.0 SDK. This was tested with Python programs on `x86_64`. The C++ library exports the
+same symbols in both versions. Hosts with different versions in one federation were not
+tested and are not supported.
+
+An existing prerelease, a newer version, or an installation without a readable
+final version requires a clean installation. Keep configuration and credentials
+you need, then follow [Replacing an installation](installation-reference.md#replacing-an-installation).
+Historical rename lists and
 upgrade changes belong in the official release notes.
 
 ## Timing and Hardware Limits
@@ -61,7 +76,8 @@ restored. Use [Time Sync Operations](../operate/time-sync-operations.md) and
 - Keep recovery state after failed or uncertain cleanup. Package uninstall can
   retain instance runtime directories under `<prefix>/var/run/packages/<uid>/`;
   remove them only when no longer used. See [Troubleshooting](../operate/troubleshooting.md).
-- Participants in a named shared-memory topic must use the same release.
+- Participants in a named shared-memory topic must use the same release, apart from
+  the exception in [Version Compatibility](#version-compatibility).
   Interrupted writes have no rollback. Do not reuse a shared-memory handle in a
   forked child. See [Data Types and Binary Encoding](data-types-and-binary-encoding.md).
 - A forked child must not use or destroy an inherited native client. C++ lifecycle

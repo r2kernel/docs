@@ -70,17 +70,27 @@ commands. These buttons do not create or replace a deployment.
 
 ## 3. Prepare The Platform For Teleop
 
-Stop the radar deployment if it is still running.
+If an autonomous App is still running, stop its deployment first. Choose
+the command for the active App.
 
 ```text
+# Radar
 r2kernel deploy down tutorials/deployments/radar.deployment.yaml
+
+# Learned Radar
+r2kernel deploy down tutorials/deployments/learned-radar.deployment.yaml
 ```
 
 Start the reusable platform without an application.
 
 ```text
 r2kernel deploy up tutorials/deployments/stages/robot.deployment.yaml
+r2kernel subsystem status component.cleaner_executor
 ```
+
+Keep the executor running and launch Teleop under the same OS user.
+The executor creates the per-App credentials described in
+[Step 4](define-platform.md#run-this-stage).
 
 Open this URL.
 
@@ -116,8 +126,9 @@ For a custom installation prefix or a separate source checkout, set
 manifest's `entrypoint.env` before building the archive. This must be the path
 on the runtime host.
 
-If the teleop package is not installed yet, build an archive and install it from
-the Web Console Packages page.
+If the teleop package is not installed yet, or was built with an earlier
+R2Kernel release, build an archive and install it from the Web Console Packages
+page. The package and the tutorial support files must come from the same release.
 
 ```text
 r2kernel package build tutorials/subsystems/app.cleaner.teleop \
@@ -132,6 +143,18 @@ Then go to **Runtime**, choose **Launch package instance**, select
 ```text
 app.cleaner.teleop
 ```
+
+Bind the App's `platform` requirement to `compound.cleaner.platform`.
+Check the binding in **Runtime > Graph** or with
+`r2kernel subsystem bindings`. If the App is waiting for its binding,
+run the following after it registers.
+
+```text
+r2kernel subsystem bind app.cleaner.teleop.platform compound.cleaner.platform
+```
+
+Do the same after you restart the App or the Compound separately; see
+[Bind Again After A Restart](../operate/cli-tools.md#bind-again-after-a-restart).
 
 Open the package frontend from Runtime, or use the instance URL.
 
@@ -149,7 +172,8 @@ testing.
 
 When the operator presses a button or key, the package frontend calls the managed
 same-origin package proxy. The proxy forwards the request to the app's brokered
-loopback frontend API. For teleop, the app then calls bound compound exports.
+loopback frontend API. Teleop then invokes the requested Action through
+the Compound's platform export.
 
 The broker owns that loopback TCP listener and relays requests to the app's
 Unix listener. The app does not receive a TCP descriptor that it could reuse
@@ -159,16 +183,19 @@ for another destination. Its frontend server stops through the broker result's
 ```text
 teleop package frontend
   -> /api/v1/packages/tutorial.robot_cleaner.teleop/instances/app.cleaner.teleop/api/command
-  -> app.cleaner.teleop
-  -> compound.cleaner exported Event / Procedure / Operation APIs
+  -> app.cleaner.teleop.platform
+  -> compound.cleaner.platform
+  -> component.cleaner_executor.platform_executor
   -> component.mobile / component.manipulation / component.gripper / component.incinerator
   -> gateway.device_gateway
 ```
 
-This keeps the browser from bypassing the application policy.
-The teleop App does not open a Control endpoint or connect to the gateway.
-`component.mobile` turns accepted velocity references into timed gateway Control
-commands and owns their validity bounds.
+Teleop opens a drive session and sends sequenced references through
+`api.platform.v1`. The executor converts each accepted reference into a
+timed `velocity_command` for `component.mobile`, which sends the gateway
+Control. With the tutorial defaults the command is valid for at most 500 ms
+and the drive lease expires after 1 s without updates. The arm, gripper, and
+disposal buttons submit tasks on the same binding.
 
 Movement keys in the teleop package frontend are hold-to-drive. The browser keeps
 refreshing a short-lived velocity command while the key or button is held, and
@@ -207,7 +234,10 @@ payload on the robot and can accumulate.
 
 The teleop package frontend shows the latest command result. `Payload` in the world
 viewer bottom status strip is the number of trash items currently stored in the
-robot body and not yet burned.
+robot body and not yet burned. `Burned` counts the items actually removed.
+The Teleop result `fired: true` confirms the pulse completed and the output
+returned to off. Pressing Space with an empty payload leaves both counts
+unchanged. You can load an item and press Space again.
 
 ## 6. Browser Defaults For Remote Runs
 
@@ -260,7 +290,10 @@ flowchart LR
   Facade["Host-control WebSocket facade"]
   PackageProxy["Managed package frontend proxy"]
   Simulator["Provided simulator API"]
-  App["Application subsystem"]
+  App["app.cleaner.teleop"]
+  Compound["compound.cleaner"]
+  Executor["component.cleaner_executor"]
+  Components["Mobile, arm, gripper, incinerator"]
   Gateway["gateway.device_gateway"]
 
   Browser -->|"HTTP state/reset/spawn"| Simulator
@@ -268,11 +301,20 @@ flowchart LR
   Facade -->|"/api/v1/ws/events"| Browser
   TeleopUI --> PackageProxy
   PackageProxy --> App
-  App --> Gateway
+  App -->|"api.platform.v1"| Compound
+  Compound --> Executor
+  Executor --> Components
+  Components --> Gateway
   Gateway --> Simulator
 ```
 
-The world viewer is a visualization surface. The teleop package frontend is an
-operator surface, but it still does not bypass the application subsystem.
+When you finish, release the movement controls, stop the Teleop instance
+from **Runtime**, and stop the platform before switching to Radar.
+
+```text
+r2kernel deploy down tutorials/deployments/stages/robot.deployment.yaml
+```
+
+You can keep the world process running for the next exercise.
 
 Continue to [Advanced Resource Policy](advanced-resource-policy.md).

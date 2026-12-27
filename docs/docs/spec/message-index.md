@@ -4,8 +4,10 @@ This page is generated from `spec/messages`. Message schemas contain payload dat
 
 | Message set | Description | Messages |
 | --- | --- | ---: |
-| `msg.actuator.drive.v1` | Low-level drive command and state payloads for gateway contracts. | 2 |
+| `msg.actuator.drive.v1` | **Deprecated since 1.1.0.** Use `msg.actuator.servo.v1`. Low-level drive command and state payloads for gateway contracts. | 2 |
 | `msg.actuator.servo.v1` | Periodic servo Control request, typed domain response, and the low-level actuator payloads they carry. | 4 |
+| `msg.actuator.thruster.v1` | Periodic thruster Control request, typed domain response, and the payloads they carry. | 4 |
+| `msg.cell.v1` | **Preview.** Part of the platform interface, which may still change. Operating mode and workpiece observations for automation cells. | 2 |
 | `msg.control.v1` | Versioned public control-cycle metadata for cycle-based Control contracts. | 1 |
 | `msg.core.common.primitive.v1` | Canonical common wrapper and utility message set for primitive payloads and empty bodies. | 18 |
 | `msg.core.common.result.v1` | Generic terminal result payload for procedures and operations. | 1 |
@@ -13,25 +15,35 @@ This page is generated from `spec/messages`. Message schemas contain payload dat
 | `msg.core.linalg.v1` | Dense linear algebra containers used by controller and kinematics API contracts. | 1 |
 | `msg.core.spatial.v1` | Canonical shared spatial message set for base math types, semantic physical quantities, and rigid-body spatial quantities used across robotics domains. | 11 |
 | `msg.diagnostics.health.v1` | Provider-owned health and fault payloads. | 2 |
+| `msg.io.analog.timed_output.v1` | Periodic analog output Control request and typed response. | 2 |
 | `msg.io.digital.timed_output.v1` | Periodic digital output Control request and typed response. | 2 |
+| `msg.io.input.v1` | Latest digital and analog input states of one device and source Control messages. | 5 |
 | `msg.localization.v1` | Localization payload family for self-pose estimation status. | 2 |
 | `msg.locomotion.legged.v1` | Legged locomotion payloads shared by quadruped and humanoid systems. | 10 |
 | `msg.locomotion.mobile_base.v1` | Canonical wheeled mobile-base payload family for platform state, odometry, safety state, and optional differential-drive helpers. | 10 |
 | `msg.locomotion.mobile_base.v2` | Wheeled mobile-base odometry with required provider frames. The other mobile-base messages remain in msg.locomotion.mobile_base.v1. | 1 |
 | `msg.locomotion.velocity.v1` | Canonical shared locomotion body-velocity payload family for timed control, acknowledgements, limits, and stop requests. | 4 |
 | `msg.mapping.v1` | Mapping payload family for occupancy-style map publication. | 2 |
+| `msg.material.transfer.v1` | **Preview.** Part of the platform interface, which may still change. Workpiece transfer between logical stations. | 3 |
+| `msg.media.audio.v1` | **Preview.** Not yet used with a real sound device, so it may still change. Uncompressed audio blocks and the Control messages of microphones and speakers. | 6 |
+| `msg.motion.articulated.power.v1` | Drive power state and requests of an articulated device. | 3 |
 | `msg.motion.articulated.v1` | Articulated-motion payloads shared by jointed mechanisms. | 4 |
+| `msg.motion.controlled_stop.v1` | A latched stop that brings one controller to rest, holds it and reports it. It is not a safety function and does not replace an emergency stop. | 2 |
 | `msg.motion.execution.v1` | Programmed-motion execution state and speed-scaling payloads. | 2 |
 | `msg.motion.manipulator.v1` | Canonical manipulator motion payloads built on shared articulated, spatial, and kinematic foundations. | 20 |
 | `msg.navigation.v1` | Navigation payload family for goal-based autonomous motion. | 6 |
 | `msg.perception.v1` | Perception payload family for object detection, pose estimation, and grasp planning outputs. | 7 |
+| `msg.platform.v1` | **Preview.** Part of the platform interface, which may still change. Platform requests and replies. The action definition determines the codec for each embedded payload. | 3 |
 | `msg.positioning.v1` | Absolute positioning measurements produced by positioning gateways. | 1 |
 | `msg.sensor.camera.v1` | Camera source Control API messages with actual sample time and typed visual transfer parts. | 4 |
 | `msg.sensor.depth.v1` | Typed depth sample formats and transfer parts preserving measurement meaning. | 5 |
+| `msg.sensor.force_torque.v1` | Samples of one six-axis force/torque sensor and source Control messages. | 3 |
 | `msg.sensor.gnss.v1` | Receiver-reported GNSS fix samples and source Control messages. | 3 |
+| `msg.sensor.imu.v1` | Samples of one inertial measurement unit and source Control messages. | 3 |
 | `msg.sensor.lidar.v1` | Native LiDAR scan formats, samples, transfer parts, and source Control messages. | 6 |
 | `msg.sensor.pointcloud.v1` | Typed point-cloud field layouts, samples, transfer parts, and source Control messages. | 6 |
 | `msg.sensor.radar.v1` | Integrated rotating radar sector samples and source Control messages; no external motor is required. | 4 |
+| `msg.sensor.radar4d.v1` | **Preview.** Not yet used with a real radar, so it may still change. Detection frames of one 4D radar and source Control messages. | 4 |
 | `msg.sensor.rgbd.v1` | Paired, typed RGB-D source samples with per-plane timing and calibration. | 5 |
 | `msg.stream.v1` | Shared stream identity, codec profile, bounded payload chunk, and transfer-part metadata. | 5 |
 | `msg.visual.v1` | Typed visual sample formats and transfer parts for camera sources and display sinks. | 6 |
@@ -39,7 +51,7 @@ This page is generated from `spec/messages`. Message schemas contain payload dat
 <a id="msg-actuator-drive-v1"></a>
 ## `msg.actuator.drive.v1`
 
-Low-level drive command and state payloads for gateway contracts.
+**Deprecated since 1.1.0.** Use `msg.actuator.servo.v1`. Low-level drive command and state payloads for gateway contracts.
 
 ### `DriveCommand`
 
@@ -116,6 +128,83 @@ Domain application status and sampled actuator link state. Runtime execution com
 | `status` | `string` | yes | applied, rejected, or device_error. |
 | `state` | `ActuatorState` | no | - |
 | `detail` | `string` | no | - |
+
+<a id="msg-actuator-thruster-v1"></a>
+## `msg.actuator.thruster.v1`
+
+Periodic thruster Control request, typed domain response, and the payloads they carry.
+
+Imports: `msg.control.v1`.
+
+### `ThrusterCommand`
+
+One command for every thruster of the device. With armed true, a command that leaves one out, names an unknown one or has a value that is not finite is rejected as a whole.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `armed` | `bool` | yes | False stops every thruster, whatever the other fields contain. A stopped device accepts true only after a command with false, and only with every value at zero. |
+| `mode` | `string` | yes | speed, values in rad/s, or throttle, values as a fraction of full output from 0 to 1, or from -1 for a device that can reverse. |
+| `names` | `vector<string>` | yes | Thruster names from the device configuration. The order is free. |
+| `value` | `vector<float64>` | yes | One value per name. Zero stops the thruster. The device limits a value to its range. Only a device that can reverse has a range below zero. |
+
+### `ThrusterState`
+
+Measured state. An omitted vector means that the device does not measure the value.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `armed` | `bool` | yes | True while the thrusters follow the commanded values. |
+| `stop_reason` | `string` | no | Why the device disarmed itself, update_gap, link_lost, or fault. Omitted after the next command with armed false. |
+| `names` | `vector<string>` | yes | - |
+| `speed_radps` | `vector<float64>` | no | - |
+| `thrust_n` | `vector<float64>` | no | Measured thrust along the thrust axis. Never an estimate or simulator truth. |
+| `torque_nm` | `vector<float64>` | no | Measured torque about the thrust axis. Never an estimate or simulator truth. |
+| `voltage_v` | `vector<float32>` | no | - |
+| `current_a` | `vector<float32>` | no | - |
+| `temperature_c` | `vector<float32>` | no | - |
+| `fault_code` | `vector<uint32>` | no | Device fault code per thruster, zero without a fault. |
+
+### `ThrusterControlRequest`
+
+Periodic thruster Control request carrying one command per cycle.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `command` | `ThrusterCommand` | yes | - |
+
+### `ThrusterControlResponse`
+
+Domain application status and the last sampled device state.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `status` | `string` | yes | applied, rejected, or device_error. |
+| `state` | `ThrusterState` | no | - |
+| `detail` | `string` | no | - |
+
+<a id="msg-cell-v1"></a>
+## `msg.cell.v1`
+
+**Preview.** Part of the platform interface, which may still change. Operating mode and workpiece observations for automation cells.
+
+### `WorkpiecePresence`
+
+Latest observation at one station.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `station` | `string` | yes | Logical station identifier on this platform. |
+| `material_id` | `string` | yes | Tracked item identifier. An empty string means that the station was measured as empty. When the station cannot be measured, the observation fails instead. |
+
+### `Mode`
+
+Desired or effective operating mode of a cell.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `mode` | `string` | yes | Operating mode name supported by the cell controller. |
 
 <a id="msg-control-v1"></a>
 ## `msg.control.v1`
@@ -544,6 +633,34 @@ No message description.
 | --- | --- | --- | --- |
 | `fault_code` | `uint32` | no | - |
 
+<a id="msg-io-analog-timed-output-v1"></a>
+## `msg.io.analog.timed_output.v1`
+
+Periodic analog output Control request and typed response.
+
+Imports: `msg.control.v1`, `msg.core.common.primitive.v1`.
+
+### `AnalogTimedOutputControlRequest`
+
+A command establishes or replaces the output value. A keep cycle carries no output payload and explicitly maintains the same positive state_revision.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `output` | `msg.core.common.primitive/IndexedFloat32Value` | no | Value in the unit that the device configuration declares for the channel. A value outside the configured range is rejected. |
+
+### `AnalogTimedOutputControlResponse`
+
+Typed output-domain result. observed_value is present only when provider hardware supplies an actual readback.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `status` | `string` | yes | applied, rejected, or device_error. |
+| `channel_index` | `uint32` | yes | - |
+| `observed_value` | `float32` | no | - |
+| `detail` | `string` | no | - |
+
 <a id="msg-io-digital-timed-output-v1"></a>
 ## `msg.io.digital.timed_output.v1`
 
@@ -571,6 +688,68 @@ Typed output-domain result. observed_value is present only when provider hardwar
 | `channel_index` | `uint32` | yes | - |
 | `observed_value` | `bool` | no | - |
 | `detail` | `string` | no | - |
+
+<a id="msg-io-input-v1"></a>
+## `msg.io.input.v1`
+
+Latest digital and analog input states of one device and source Control messages.
+
+Imports: `msg.control.v1`.
+
+### `IoInputCycleRequest`
+
+Requests the latest input state if it is newer than a cursor.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `expected_session_id` | `string` | no | Source session last adopted by the client. |
+| `after_sample_id` | `int64` | no | Last consumed sample ID in expected_session_id. |
+
+### `IoInputCycleResponse`
+
+Reports the current source session on every response. A changed session returns resync_required without a sample.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `session_id` | `string` | yes | New when the source process, the device or a simulated world restarts. |
+| `status` | `string` | yes | sample_available, no_new_sample, resync_required, or device_error. |
+| `sample` | `IoInputSample` | no | - |
+| `detail` | `string` | no | - |
+
+### `DigitalInputState`
+
+One digital input.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `channel_index` | `uint32` | yes | - |
+| `value` | `bool` | no | Omitted while the state is unknown. Never a placeholder. |
+| `change_count` | `uint32` | yes | Changes seen since the session started, wrapping at 2^32. It shows a pulse that began and ended between two reads. |
+
+### `AnalogInputState`
+
+One analog input.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `channel_index` | `uint32` | yes | - |
+| `value` | `float64` | no | Omitted while the state is unknown. Never a placeholder. |
+| `unit` | `string` | yes | Unit of value from the device configuration, for example V, mA or kPa. |
+
+### `IoInputSample`
+
+Every configured input of the device, read at one time.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sample_id` | `int64` | yes | Positive and strictly increasing within the session. |
+| `source_time_ns` | `int64` | yes | Read time on source_clock. |
+| `source_clock` | `string` | yes | device, simulation, or receive. |
+| `observed_at_sync_ns` | `int64` | no | Read time in r2kernel_sync, only with a verified mapping from source_clock. |
+| `digital` | `vector<DigitalInputState>` | yes | - |
+| `analog` | `vector<AnalogInputState>` | yes | - |
 
 <a id="msg-localization-v1"></a>
 ## `msg.localization.v1`
@@ -907,6 +1086,156 @@ Summary status for a mapping subsystem.
 | `map_id` | `string` | yes | - |
 | `state` | `string` | yes | - |
 
+<a id="msg-material-transfer-v1"></a>
+## `msg.material.transfer.v1`
+
+**Preview.** Part of the platform interface, which may still change. Workpiece transfer between logical stations.
+
+### `TransferRequest`
+
+Move one identified workpiece.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `material_id` | `string` | yes | Tracked item identifier. |
+| `source` | `string` | yes | Logical station holding the workpiece. |
+| `destination` | `string` | yes | Logical station to receive the workpiece. |
+
+### `TransferResult`
+
+Confirmed location of the transferred workpiece.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `material_id` | `string` | yes | - |
+| `location` | `string` | yes | Logical station identifier. |
+
+### `TransferProgress`
+
+Current phase of an active transfer.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `phase` | `string` | yes | - |
+
+<a id="msg-media-audio-v1"></a>
+## `msg.media.audio.v1`
+
+**Preview.** Not yet used with a real sound device, so it may still change. Uncompressed audio blocks and the Control messages of microphones and speakers.
+
+Imports: `msg.control.v1`.
+
+### `AudioFormat`
+
+Format of uncompressed audio. One audio frame is one sample of every channel.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sample_rate_hz` | `uint32` | yes | Audio frames per second. |
+| `channel_count` | `uint32` | yes | At least one. The device configuration documents the order of the channels. |
+| `sample_format` | `string` | yes | s16le, or f32le with values from -1 to 1. The channels are interleaved. |
+
+### `AudioBlock`
+
+Consecutive audio frames in one format.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `format` | `AudioFormat` | yes | - |
+| `first_frame_index` | `int64` | yes | Index of the first audio frame, counted from zero within the session or playback. |
+| `frame_count` | `uint32` | yes | At least one. |
+| `payload_bytes` | `bytes` | yes | Exactly frame_count audio frames. |
+
+### `MicrophoneCycleRequest`
+
+Requests the audio from next_frame_index on. Omit expected_session_id only to discover the source session; without next_frame_index the source returns its newest block.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `expected_session_id` | `string` | no | Source session last adopted by the client. |
+| `next_frame_index` | `int64` | no | First audio frame in expected_session_id that the client does not have yet. |
+| `max_frames` | `uint32` | no | Most audio frames the client takes in one response, at least 1. The provider may return fewer. |
+
+### `MicrophoneCycleResponse`
+
+Reports the current source session on every response. A changed session returns resync_required without audio; the client adopts session_id and restarts its cursor.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `session_id` | `string` | yes | New when the source process, its clock or its audio format changes. |
+| `status` | `string` | yes | sample_available, no_new_sample, resync_required, or device_error. |
+| `block` | `AudioBlock` | no | Present only with sample_available. A first_frame_index after the requested next_frame_index is a loss. |
+| `source_time_ns` | `int64` | no | Capture time of the first audio frame on source_clock. Present with block. |
+| `source_clock` | `string` | no | device, simulation, or receive. Present with block. receive means that the device gives no time and the gateway stamped the arrival. |
+| `observed_at_sync_ns` | `int64` | no | Capture time of the first audio frame in r2kernel_sync, only with a verified mapping from source_clock. Never the receive time. |
+| `detail` | `string` | no | Optional provider detail for a domain status. |
+
+### `SpeakerControlRequest`
+
+A command queues audio or stops the playback. A keep cycle carries neither audio nor gain and lets the queued audio play on.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `action` | `string` | yes | play, stop, or continue_output. A keep cycle has continue_output, a command one of the others. |
+| `playback_id` | `string` | no | Chosen by the client and required with play. Another value than that of the current playback drops the queued audio and starts a new one at audio frame zero. |
+| `block` | `AudioBlock` | no | Required with play. It starts where the accepted audio of the playback ends. |
+| `gain` | `float32` | no | From 0, silent, to 1, the loudest that the device configuration allows. Only with play. A playback starts with 1 and keeps its value while this is omitted. |
+
+### `SpeakerControlResponse`
+
+What the device has accepted and played.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `status` | `string` | yes | applied, buffer_full, unsupported_format, rejected, or device_error. Only applied accepts the block, and always as a whole. |
+| `active` | `bool` | yes | True while a playback runs. False before the first one, after a stop, and after the update gap ended it. |
+| `playback_id` | `string` | no | The current playback, or the last one when none runs. The counts belong to it. |
+| `played_frames` | `int64` | yes | Audio frames that the output device has taken, without the silence of a gap. With queued_frames added, it is the index at which the next block has to start. |
+| `queued_frames` | `uint32` | yes | Accepted audio frames that still wait. Zero when no playback runs. |
+| `gap_count` | `uint32` | yes | How often a block arrived after the queue had run empty, so that a gap was heard. |
+| `supported_format` | `AudioFormat` | no | With unsupported_format, a format that the device takes. |
+| `detail` | `string` | no | Optional provider detail for a domain status. |
+
+<a id="msg-motion-articulated-power-v1"></a>
+## `msg.motion.articulated.power.v1`
+
+Drive power state and requests of an articulated device.
+
+### `JointDriveState`
+
+Drive power of all joints of one device, as the hardware reports it.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `state` | `string` | yes | off, turning_on, on, turning_off, or fault. Treat an unknown value as not on. |
+| `drive_on` | `bool` | yes | True only while every joint drive is reported on. |
+| `fault_code` | `string` | no | Provider code of the latched drive fault. Present exactly when state is fault. |
+| `detail` | `string` | no | - |
+| `controller_id` | `string` | yes | New at every controller start. A change means that earlier requests are gone. |
+
+### `JointDriveRequest`
+
+Request of the three drive procedures.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `reason` | `string` | no | Text for the provider's log. |
+
+### `JointDriveResult`
+
+Whether the request was taken, and the state after taking it.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `accepted` | `bool` | yes | - |
+| `code` | `string` | yes | Empty when accepted. Otherwise fault_active, stop_active, not_at_rest, not_ready, busy, or nothing_to_clear. Treat an unknown value as refused. |
+| `detail` | `string` | no | - |
+| `state` | `JointDriveState` | yes | - |
+
 <a id="msg-motion-articulated-v1"></a>
 ## `msg.motion.articulated.v1`
 
@@ -951,6 +1280,34 @@ Joint-space offset applied to an active programmed trajectory.
 | --- | --- | --- | --- |
 | `offset` | `msg.core.kinematics/JointValues` | yes | - |
 | `mode` | `string` | no | - |
+
+<a id="msg-motion-controlled-stop-v1"></a>
+## `msg.motion.controlled_stop.v1`
+
+A latched stop that brings one controller to rest, holds it and reports it. It is not a safety function and does not replace an emergency stop.
+
+### `BeginControlledStopRequest`
+
+No message description.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `request_id` | `string` | yes | 1 to 64 characters, chosen by the caller. |
+| `reason` | `string` | no | Text for the provider's log. |
+
+### `ControlledStopState`
+
+One reading of the stop. Only phases holding and off confirm rest.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `request_id` | `string` | yes | The request that began the stop. Empty when none has begun. |
+| `phase` | `string` | yes | running, stopping, holding, off, or failed. Treat an unknown value as not at rest. |
+| `detail` | `string` | yes | Cause within the phase, empty when there is none. stopping has decelerating, not_still, or waiting_for_follower. off has drive_off or device_absent. failed has drive_lost or feedback_lost. |
+| `at_rest` | `bool` | yes | Measured, not commanded. |
+| `holding` | `bool` | yes | The controller keeps the device at rest with its drives on. |
+| `drive_on` | `bool` | yes | - |
+| `controller_id` | `string` | yes | New at every controller start. A change means that the stop is gone. |
 
 <a id="msg-motion-execution-v1"></a>
 ## `msg.motion.execution.v1`
@@ -1311,6 +1668,74 @@ Ranked grasp candidates for a target object or scene.
 | --- | --- | --- | --- |
 | `candidates` | `vector<GraspCandidate>` | yes | - |
 
+<a id="msg-platform-v1"></a>
+## `msg.platform.v1`
+
+**Preview.** Part of the platform interface, which may still change. Platform requests and replies. The action definition determines the codec for each embedded payload.
+
+### `Request`
+
+Signed request. The selected procedure determines which command fields apply.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `platform_id` | `string` | yes | - |
+| `ledger_id` | `string` | yes | Pinned task ledger, empty only for initial discovery. |
+| `key_id` | `string` | yes | - |
+| `nonce` | `string` | yes | - |
+| `signature` | `string` | yes | - |
+| `deadline_ns` | `int64` | yes | Request acceptance deadline on the synchronized clock. |
+| `action_id` | `string` | no | - |
+| `instance_id` | `string` | no | - |
+| `request_key` | `string` | no | Stable idempotency key retained across retries. |
+| `task_id` | `string` | no | - |
+| `session_id` | `string` | no | - |
+| `generation` | `string` | no | - |
+| `cursor` | `string` | no | - |
+| `definition_hash` | `string` | no | - |
+| `revision` | `int64` | no | - |
+| `sequence` | `int64` | no | - |
+| `ttl_ms` | `int64` | no | - |
+| `payload` | `bytes` | no | Input encoded using the action's declared message type. |
+
+### `Item`
+
+One catalog entry, observation, task, state or session.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `action_id` | `string` | yes | - |
+| `task_id` | `string` | no | - |
+| `request_key` | `string` | no | - |
+| `state` | `string` | no | Task, queued, running, reconciliation_required, succeeded, failed, or canceled. Session, open, closing, closed, or expired. Reply to set_state, accepted. For a state observation, status of the desired state with the values of a task, or unset before the first write. |
+| `error` | `string` | no | Why the task, state or session has its status. A code of the provider, or interrupted, expired, provider_uncertain, contract_changed, details_expired, or released_by_operator from the executor. |
+| `session_id` | `string` | no | - |
+| `definition_hash` | `string` | no | SHA-256 of the canonical action document. |
+| `kind` | `string` | no | observation, task, state, or session. |
+| `fingerprints` | `string` | no | Per-direction codec identities. |
+| `cancel_requested` | `bool` | no | - |
+| `revision` | `int64` | no | Task or state revision. For a state observation, revision of the observed state. |
+| `sequence` | `int64` | no | Session update sequence. For a state observation, revision of the desired state. |
+| `observed_ns` | `int64` | no | - |
+| `expires_ns` | `int64` | no | - |
+| `payload` | `bytes` | no | Encoded result or observation. |
+| `progress` | `bytes` | no | Encoded task feedback. |
+
+### `Reply`
+
+Outcome from one specific ledger and provider generation.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `signature` | `string` | yes | - |
+| `ok` | `bool` | yes | - |
+| `code` | `string` | yes | ok, or why the request was refused, for example expired, permission_denied, or resource_busy. The Platform Actions page lists every code. Treat an unknown code as a refusal. |
+| `platform_id` | `string` | yes | - |
+| `ledger_id` | `string` | yes | - |
+| `generation` | `string` | yes | - |
+| `cursor` | `string` | no | - |
+| `items` | `vector<Item>` | no | - |
+
 <a id="msg-positioning-v1"></a>
 ## `msg.positioning.v1`
 
@@ -1456,6 +1881,51 @@ Typed depth sample identity, format revision, and one bounded payload chunk.
 | `chunk` | `msg.stream/EncodedChunk` | yes | - |
 | `format` | `DepthStreamFormat` | no | - |
 
+<a id="msg-sensor-force-torque-v1"></a>
+## `msg.sensor.force_torque.v1`
+
+Samples of one six-axis force/torque sensor and source Control messages.
+
+Imports: `msg.control.v1`, `msg.core.spatial.v1`.
+
+### `ForceTorqueCycleRequest`
+
+Requests the samples after a cursor. Omit expected_session_id only to discover the source session; without a cursor the source returns its newest sample alone.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `expected_session_id` | `string` | no | Source session last adopted by the client. |
+| `after_sample_id` | `int64` | no | Last consumed sample ID in expected_session_id. |
+| `max_samples` | `uint32` | no | Most samples the client takes in one response, at least 1. The provider may return fewer. |
+
+### `ForceTorqueCycleResponse`
+
+Reports the current source session on every response. A changed session returns resync_required without samples; the client adopts session_id and restarts its cursor.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `session_id` | `string` | yes | New when the source process, the sensor clock or a simulated world restarts, and when the sensor itself is zeroed. |
+| `status` | `string` | yes | sample_available, no_new_sample, resync_required, or device_error. |
+| `samples` | `vector<ForceTorqueSample>` | yes | Oldest first. Empty unless status is sample_available. |
+| `detail` | `string` | no | Optional provider detail for a domain status. |
+
+### `ForceTorqueSample`
+
+One measurement in the sensor frame. The provider removes no zero offset, tool weight or gravity.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sample_id` | `int64` | yes | Positive, incremented by one per sample within the session. A sample the provider knows it lost also takes an ID, so a gap is a loss. |
+| `frame_id` | `string` | yes | Sensor frame in which the vectors are expressed. |
+| `source_time_ns` | `int64` | yes | Measurement time on source_clock, strictly increasing within the session. |
+| `source_clock` | `string` | yes | device, simulation, or receive. receive means that the sensor gives no time and the gateway stamped the arrival. |
+| `observed_at_sync_ns` | `int64` | no | Measurement time in r2kernel_sync, only with a verified mapping from source_clock. Never the receive time. |
+| `force_n` | `msg.core.spatial/Vector3` | yes | Force that the tool side exerts on the sensor. |
+| `torque_nm` | `msg.core.spatial/Vector3` | yes | Torque that the tool side exerts on the sensor, about the origin of frame_id. |
+| `overrange` | `bool` | no | True when the load exceeds the measuring range on any axis. Then no value of the sample is reliable. Omitted when the sensor does not report it. |
+
 <a id="msg-sensor-gnss-v1"></a>
 ## `msg.sensor.gnss.v1`
 
@@ -1510,6 +1980,51 @@ One receiver-reported antenna position sample. No robot pose, yaw, truth identit
 | `vdop` | `float64` | no | Receiver-reported vertical dilution of precision in (0, 1000]; not a meter-valued accuracy. |
 | `pdop` | `float64` | no | Receiver-reported position dilution of precision in (0, 1000]; not a meter-valued accuracy. |
 | `velocity_enu_mps` | `vector<float64>` | no | Optional receiver-reported east, north, up velocity in meters per second; exactly three finite values with speed at most 10000 m/s, present only with a valid 2D or 3D fix. |
+
+<a id="msg-sensor-imu-v1"></a>
+## `msg.sensor.imu.v1`
+
+Samples of one inertial measurement unit and source Control messages.
+
+Imports: `msg.control.v1`, `msg.core.spatial.v1`.
+
+### `ImuCycleRequest`
+
+Requests the samples after a cursor. Omit expected_session_id only to discover the source session; without a cursor the source returns its newest sample alone.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `expected_session_id` | `string` | no | Source session last adopted by the client. |
+| `after_sample_id` | `int64` | no | Last consumed sample ID in expected_session_id. |
+| `max_samples` | `uint32` | no | Most samples the client takes in one response, at least 1. The provider may return fewer. |
+
+### `ImuCycleResponse`
+
+Reports the current source session on every response. A changed session returns resync_required without samples; the client adopts session_id and restarts its cursor.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `session_id` | `string` | yes | New when the source process, the sensor clock or a simulated world restarts. |
+| `status` | `string` | yes | sample_available, no_new_sample, resync_required, or device_error. |
+| `samples` | `vector<ImuSample>` | yes | Oldest first. Empty unless status is sample_available. |
+| `detail` | `string` | no | Optional provider detail for a domain status. |
+
+### `ImuSample`
+
+One measurement in the sensor frame. No mounting correction, pose, velocity, contact or simulator truth is included.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sample_id` | `int64` | yes | Positive, incremented by one per sample within the session. A sample the provider knows it lost also takes an ID, so a gap is a loss. |
+| `frame_id` | `string` | yes | Sensor frame in which the vectors are expressed. |
+| `source_time_ns` | `int64` | yes | Measurement time on source_clock, strictly increasing within the session. Use it for the interval between samples. |
+| `source_clock` | `string` | yes | device, simulation, or receive. receive means that the sensor gives no time and the gateway stamped the arrival. |
+| `observed_at_sync_ns` | `int64` | no | Measurement time in r2kernel_sync, only with a verified mapping from source_clock. Never the receive time. |
+| `angular_velocity_radps` | `msg.core.spatial/Vector3` | yes | - |
+| `linear_acceleration_mps2` | `msg.core.spatial/Vector3` | no | Specific force, gravity included. A level sensor at rest reads about +9.81 on its up axis. |
+| `orientation` | `msg.core.spatial/Quaternion` | no | Sensor to world, unit length, only when the device reports it. Never a placeholder. |
 
 <a id="msg-sensor-lidar-v1"></a>
 ## `msg.sensor.lidar.v1`
@@ -1745,6 +2260,83 @@ One measured radar return in sensor coordinates. The public contract carries no 
 | `radial_velocity_mps` | `float32` | yes | Finite radial velocity in meters per second. |
 | `signal_strength` | `float32` | yes | Unitless normalized signal strength in [0,1], where 1 is the provider profile's maximum. |
 | `observed_at_sync_ns` | `int64` | yes | Observation time in r2kernel_sync nanoseconds, within the sector acquisition interval. |
+
+<a id="msg-sensor-radar4d-v1"></a>
+## `msg.sensor.radar4d.v1`
+
+**Preview.** Not yet used with a real radar, so it may still change. Detection frames of one 4D radar and source Control messages.
+
+Imports: `msg.control.v1`.
+
+### `Radar4dCycleRequest`
+
+Requests the next frame after a cursor. Omit expected_session_id only to discover the source session; without a cursor the source returns its newest frame.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `expected_session_id` | `string` | no | Source session last adopted by the client. |
+| `after_sample_id` | `int64` | no | Last consumed frame in expected_session_id. |
+
+### `Radar4dCycleResponse`
+
+Reports the current source session on every response. A changed session returns resync_required without a frame; the client adopts session_id and restarts its cursor.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cycle` | `msg.control/ControlCycle` | yes | - |
+| `session_id` | `string` | yes | New when the source process, the sensor clock or a simulated world restarts. |
+| `status` | `string` | yes | sample_available, no_new_sample, resync_required, or device_error. |
+| `frame` | `Radar4dFrame` | no | The oldest frame held after the cursor. Present only with sample_available. |
+| `detail` | `string` | no | Optional provider detail for a domain status. |
+
+### `Radar4dCoverage`
+
+Where and how finely the device measured. Without it an empty frame could not be read as "nothing detected here".
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `range_max_m` | `float32` | yes | Largest range the device reports without ambiguity. |
+| `azimuth_min_rad` | `float32` | yes | - |
+| `azimuth_max_rad` | `float32` | yes | - |
+| `elevation_min_rad` | `float32` | yes | - |
+| `elevation_max_rad` | `float32` | yes | - |
+| `radial_velocity_min_mps` | `float32` | yes | Lower end of the unambiguous Doppler span. |
+| `radial_velocity_max_mps` | `float32` | yes | Upper end of the unambiguous Doppler span. |
+| `range_resolution_m` | `float32` | no | - |
+| `azimuth_resolution_rad` | `float32` | no | - |
+| `elevation_resolution_rad` | `float32` | no | - |
+| `radial_velocity_resolution_mps` | `float32` | no | - |
+
+### `Radar4dFrame`
+
+All detections of one acquisition. Every vector has one entry per detection, in the same order. An omitted optional vector means that the device does not report the value. Frames carry no object class, track, sensor pose or simulator truth.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `sample_id` | `int64` | yes | Positive, incremented by one per frame within the session. A frame the provider knows it lost also takes an ID, so a gap is a loss. |
+| `frame_id` | `string` | yes | Sensor coordinate frame, x forward along the boresight, y left, z up. |
+| `source_time_ns` | `int64` | yes | Start of the acquisition on source_clock, strictly increasing within the session. |
+| `source_clock` | `string` | yes | device, simulation, or receive. receive means that the sensor gives no time and the gateway stamped the arrival. |
+| `acquisition_duration_ns` | `int64` | yes | Length of the acquisition. Zero when the device does not tell. |
+| `observed_at_sync_ns` | `int64` | no | Start of the acquisition in r2kernel_sync, only with a verified mapping from source_clock. Never the receive time. |
+| `coverage` | `Radar4dCoverage` | yes | - |
+| `velocity_reference` | `string` | yes | sensor, the raw Doppler relative to the moving sensor, or ground, when the device already removed its own motion. |
+| `truncated` | `bool` | yes | The device or the gateway reached its detection limit and dropped detections. |
+| `degraded` | `bool` | yes | The device reports reduced performance, for example blockage or interference. |
+| `range_m` | `vector<float32>` | yes | - |
+| `azimuth_rad` | `vector<float32>` | yes | atan2(y, x) in -pi to pi, positive to the left. |
+| `elevation_rad` | `vector<float32>` | yes | Angle above the sensor's x-y plane in -pi/2 to pi/2, positive up. |
+| `radial_velocity_mps` | `vector<float32>` | yes | Positive when the point moves away from the sensor, negative when it approaches. |
+| `time_offset_ns` | `vector<int32>` | no | Time of the detection after source_time_ns. |
+| `rcs_dbsm` | `vector<float32>` | no | - |
+| `snr_db` | `vector<float32>` | no | - |
+| `range_std_m` | `vector<float32>` | no | - |
+| `azimuth_std_rad` | `vector<float32>` | no | - |
+| `elevation_std_rad` | `vector<float32>` | no | - |
+| `radial_velocity_std_mps` | `vector<float32>` | no | - |
+| `existence_probability` | `vector<float32>` | no | Probability from 0 to 1 that the detection is real, as the device reports it. |
+| `ambiguity_flags` | `vector<uint8>` | no | Bit 0 radial velocity, bit 1 range, bit 2 azimuth, bit 3 elevation may be ambiguous. |
 
 <a id="msg-sensor-rgbd-v1"></a>
 ## `msg.sensor.rgbd.v1`

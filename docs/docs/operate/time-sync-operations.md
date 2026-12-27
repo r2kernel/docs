@@ -302,6 +302,31 @@ warning, each stating why the status was rejected.
 
 ## 5. Recovery And Failure Cases
 
+### The time-sync service keeps restarting after a host reboot
+
+On releases 1.0.0 to 1.0.2, `r2kernel-timesyncd.service` fails after every
+reboot because `/run/r2kernel/time-sync` no longer exists. The journal shows
+`FileNotFoundError: [Errno 2] No such file or directory: 'time-sync'`. In this
+state the installer and the uninstaller of these releases also stop with
+`units are changing state`.
+
+Create the directory once with the runtime's own tool. The service then starts
+by itself within a few seconds. This example uses the default accounts:
+
+```text
+sudo <prefix>/sdk/python/current/bin/python -I \
+  <prefix>/runtime/tools/time_sync_storage_prepare.py \
+  --override-dir /run/r2kernel/time-sync \
+  --log-dir <prefix>/var/log/time-sync \
+  --controller-uid "$(id -u r2kernel)" --group r2kernel
+```
+
+Repeat this after each reboot until the host runs a later release with its own
+service units. In later releases the service unit creates the directory, and
+the installer accepts a host in this state. An upgrade with
+`--system-services skip` keeps the old unit, so the failure stays: run the
+service installation command that the installer prints at the end.
+
 ### Control reports unsafe time-sync file metadata during normal publication
 
 First inspect the actual type, owner, configured group, mode and link count.

@@ -1,6 +1,7 @@
 # Subsystem SDK API Guide
 
-The subsystem SDK API is the subsystem-author API for Python and C++.
+The subsystem SDK API is the subsystem-author API. This page shows Python and C++;
+the [Rust SDK](rust-sdk.md) has its own guide.
 
 Use this page when writing code that subclasses or wraps a R2Kernel subsystem. Do
 not use this API from browser clients or outside-runtime tools; those clients
@@ -45,7 +46,6 @@ Python example.
 ComponentSubsystem(
     name="controller",
     log_level="INFO",
-    user_data_path="./userdata",
     manifest_path="./subsystem.yaml",
     deployment_manifest_path="./r2kernel.deployment.yaml",
     heartbeat_port=40000,
@@ -58,13 +58,17 @@ C++ example.
 r2kernel::wrapper::SubsystemOptions options;
 options.name = "controller";
 options.log_level = "INFO";
-options.user_data_path = "./userdata";
 options.manifest_path = "./subsystem.yaml";
 options.deployment_manifest_path = "./r2kernel.deployment.yaml";
 options.heartbeat_port = 40000;
 
 MyComponentSubsystem subsystem(std::move(options));
 ```
+
+The log and the settings go to the folder `user_data_path`. Leave it out unless the
+program needs a folder of its own: the default also works in an installed package,
+whose files are read-only
+([User Data Folder](../reference/subsystem-sdk-reference.md#user-data-folder)).
 
 The deployment manifest path is optional. Without it, both SDKs read
 `R2KERNEL_DEPLOYMENT_MANIFEST`, then look for `r2kernel.deployment.yaml` next to

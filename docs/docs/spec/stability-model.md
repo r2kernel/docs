@@ -6,6 +6,11 @@ The R2Kernel spec layer is versioned per namespace.
 
 - a published `message`, `API contract`, or `component` id remains stable within its version
 - incompatible changes use a separate namespace version
+- an id that the documentation marks as preview may still change within its version
+- a package can carry copies of public contracts, and a copy has to be identical to the
+  installed one; after a preview contract changed, update the copy or remove it, because
+  the package is refused otherwise
+- a deprecated id keeps working; the documentation names its replacement
 - compatibility is declared by explicit refs, not by implicit naming or inheritance
 
 ## Layer Rule

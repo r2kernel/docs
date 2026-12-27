@@ -93,6 +93,10 @@ r2kernel config validate
 sudo systemctl restart r2kernel-control.service
 ```
 
+Apps keep running while Control restarts, and register again within about a
+second. Events of that second can be lost, and calls through Control fail. Stop a
+robot that must not miss a command before you restart Control.
+
 Some settings are read only at service startup. Saving through the configuration
 CLI never restarts services automatically: review the change, then schedule any
 required restart yourself. Browser apply actions are a separate operation.
@@ -137,8 +141,16 @@ installation must be removed with `r2kernel-uninstall` before installing
 The installer stops declared dependent systemd units and application supervisors
 before Control and `r2kernel-resourced`, replaces the runtime and SDK, then waits
 for resource-service and Control readiness before restoring the original active
-units. `--system-services skip` preserves this coordination for an already
-registered prefix while skipping new service registration. Applications launched
+units. A unit that systemd keeps restarting after a failure is stopped with the
+others and started again after the replacement. If it still fails, the upgrade
+completes and the unit keeps its previous state. When Control or
+`r2kernel-resourced` itself keeps restarting, the installer stops before any
+change: repair that service, or stop it before the upgrade and start it again
+afterwards. `--system-services skip` preserves this coordination for an already
+registered prefix while skipping new service registration. The services then run
+the new programs with the service units of the earlier release, so corrections in
+the units are missing; the installer names the command that installs them.
+Applications launched
 outside systemd need to be stopped separately. An incomplete replacement leaves
 the affected units stopped with a protected `/run/r2kernel-upgrade` recovery
 journal; retry the same-prefix installation to finish the upgrade.

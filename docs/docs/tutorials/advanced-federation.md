@@ -30,6 +30,9 @@ flowchart LR
     Grip["component.gripper"]
     Incinerator["component.incinerator"]
     Perception["component.perception"]
+    Localizer["component.localizer"]
+    Navigation["component.navigation"]
+    Executor["component.cleaner_executor"]
     Compound["compound.cleaner"]
     App["app.cleaner.radar"]
   end
@@ -40,11 +43,24 @@ flowchart LR
   Grip -. "federated binding" .-> Gateway
   Incinerator -. "federated periodic DIO control" .-> Gateway
   Perception -. "federated binding" .-> Gateway
+  Localizer -. "federated binding" .-> Gateway
   Compound -. "spatial mounts" .-> Mobile
   Compound -. "spatial mounts" .-> Arm
   Compound -. "spatial mounts" .-> Grip
   Compound -. "spatial mounts" .-> Perception
-  App --> Incinerator
+  Compound -. "spatial mounts" .-> Localizer
+  App -->|api.platform.v1| Compound
+  Compound --> Executor
+  Executor --> Mobile
+  Executor --> Arm
+  Executor --> Grip
+  Executor --> Incinerator
+  Executor --> Perception
+  Executor --> Localizer
+  Executor --> Navigation
+  Navigation --> Localizer
+  Navigation --> Mobile
+  Localizer --> Mobile
 ```
 
 `r2kernel deploy up` is host-local. It does not SSH into the peer host. In this
@@ -208,14 +224,18 @@ r2kernel launch run tutorials/subsystems/component.navigation \
 r2kernel launch run tutorials/subsystems/component.incinerator \
   --instance component.incinerator \
   --bind timed_digital_output=gateway.device_gateway.timed_digital_output \
+  --bind speaker=gateway.device_gateway.speaker \
   --detach
 ```
 
-Start the compound subsystem.
+Start the executor, Compound and App on the compute host in that order.
+The tutorial executor provisions private simulation keys for the Apps.
+Run them under the same OS account on this host. These local credentials
+are separate from the host federation keys.
 
 ```text
-r2kernel launch run tutorials/subsystems/compound.cleaner \
-  --instance compound.cleaner \
+r2kernel launch run tutorials/subsystems/component.cleaner_executor \
+  --instance component.cleaner_executor \
   --bind localization=component.localizer.localizer \
   --bind mobility=component.mobile.mobile_base \
   --bind navigation=component.navigation.navigation \
@@ -224,18 +244,20 @@ r2kernel launch run tutorials/subsystems/compound.cleaner \
   --bind incinerator=component.incinerator.incinerator \
   --bind perception=component.perception.perception \
   --detach
-```
 
-Start the radar app on the compute host.
+r2kernel launch run tutorials/subsystems/compound.cleaner \
+  --instance compound.cleaner \
+  --bind localization=component.localizer.localizer \
+  --bind mobility=component.mobile.mobile_base \
+  --bind manipulation=component.manipulation.manipulator \
+  --bind gripper=component.gripper.gripper \
+  --bind perception=component.perception.perception \
+  --bind executor=component.cleaner_executor.platform_executor \
+  --detach
 
-```text
 r2kernel launch run tutorials/subsystems/app.cleaner.radar \
   --instance app.cleaner.radar \
-  --bind navigation=compound.cleaner.goal_navigation \
-  --bind manipulation=compound.cleaner.articulated_trajectory \
-  --bind gripper=compound.cleaner.gripper_control \
-  --bind trash_disposal=compound.cleaner.trash_disposal \
-  --bind perception=compound.cleaner.object_detection \
+  --bind platform=compound.cleaner.platform \
   --detach
 ```
 
@@ -260,26 +282,30 @@ sudo r2kernel subsystem bind component.localizer.odometry component.mobile.mobil
 sudo r2kernel subsystem bind component.navigation.localization component.localizer.localizer
 sudo r2kernel subsystem bind component.navigation.mobility component.mobile.mobile_base
 sudo r2kernel subsystem bind component.incinerator.timed_digital_output gateway.device_gateway.timed_digital_output
+sudo r2kernel subsystem bind component.incinerator.speaker gateway.device_gateway.speaker
+sudo r2kernel subsystem bind component.cleaner_executor.localization component.localizer.localizer
+sudo r2kernel subsystem bind component.cleaner_executor.mobility component.mobile.mobile_base
+sudo r2kernel subsystem bind component.cleaner_executor.navigation component.navigation.navigation
+sudo r2kernel subsystem bind component.cleaner_executor.manipulation component.manipulation.manipulator
+sudo r2kernel subsystem bind component.cleaner_executor.gripper component.gripper.gripper
+sudo r2kernel subsystem bind component.cleaner_executor.incinerator component.incinerator.incinerator
+sudo r2kernel subsystem bind component.cleaner_executor.perception component.perception.perception
 sudo r2kernel subsystem bind compound.cleaner.localization component.localizer.localizer
 sudo r2kernel subsystem bind compound.cleaner.mobility component.mobile.mobile_base
-sudo r2kernel subsystem bind compound.cleaner.navigation component.navigation.navigation
 sudo r2kernel subsystem bind compound.cleaner.manipulation component.manipulation.manipulator
 sudo r2kernel subsystem bind compound.cleaner.gripper component.gripper.gripper
-sudo r2kernel subsystem bind compound.cleaner.incinerator component.incinerator.incinerator
 sudo r2kernel subsystem bind compound.cleaner.perception component.perception.perception
-sudo r2kernel subsystem bind app.cleaner.radar.navigation compound.cleaner.goal_navigation
-sudo r2kernel subsystem bind app.cleaner.radar.manipulation compound.cleaner.articulated_trajectory
-sudo r2kernel subsystem bind app.cleaner.radar.gripper compound.cleaner.gripper_control
-sudo r2kernel subsystem bind app.cleaner.radar.trash_disposal compound.cleaner.trash_disposal
-sudo r2kernel subsystem bind app.cleaner.radar.perception compound.cleaner.object_detection
-sudo r2kernel subsystem bind app.cleaner.radar.localization compound.cleaner.localization
+sudo r2kernel subsystem bind compound.cleaner.executor component.cleaner_executor.platform_executor
+sudo r2kernel subsystem bind app.cleaner.radar.platform compound.cleaner.platform
 ```
 
 The list covers remote and local requirements. Inspect `r2kernel subsystem bindings --json` and require every
 selection to be `bound`; a rejected mutation has a nonzero exit status. Wait for
 the target host's accepted source/interface view to agree before issuing
 Controls. A stale registration or rebind requires fresh approval; a matching
-name or release version is not enough.
+name or release version is not enough. When you restart one of the programs later, run
+its bind commands from this list again; see
+[Bind Again After A Restart](../operate/cli-tools.md#bind-again-after-a-restart).
 
 Remote exports must be public contracts. The gripper's package-local custom
 digital-I/O contract is explicitly public for this example; other internal
@@ -301,7 +327,7 @@ Expected result.
 - compute-host instances are local managed processes
 - `gateway.device_gateway` is visible through federation
 - component requirements bind to the gateway provider interfaces
-- app API requirements bind to the compound exports and resolve to their selected component providers
+- the single App binding resolves through `compound.cleaner.platform` to the local executor
 - `component.incinerator` owns burn and refreshes a lease-controlled gateway output
 - `compound.cleaner` declares spatial composition and the exported API selection only
 - the development deployment is external, so it validates and observes but does
@@ -384,6 +410,7 @@ On the compute host, terminate the manually launched processes.
 ```text
 r2kernel subsystem terminate app.cleaner.radar
 r2kernel subsystem terminate compound.cleaner
+r2kernel subsystem terminate component.cleaner_executor
 r2kernel subsystem terminate component.incinerator
 r2kernel subsystem terminate component.navigation
 r2kernel subsystem terminate component.localizer

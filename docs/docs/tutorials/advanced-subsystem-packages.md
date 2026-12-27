@@ -43,8 +43,11 @@ Reasonable subsystem packages include these examples.
 | `component.manipulation` | manipulator component subsystem package |
 | `component.gripper` | gripper component subsystem package |
 | `component.perception` | perception component subsystem package |
+| `component.cleaner_executor` | platform catalog and adapters to the seven other components |
+| `compound.cleaner` | spatial mounts and the platform API export |
 | `app.cleaner.teleop` | operator application package |
 | `app.cleaner.radar` | perception-driven application package |
+| `app.cleaner.learned_radar` | model-driven application package |
 
 Deployment decides which installed package instance fills each robot slot.
 
@@ -66,6 +69,13 @@ The package manifest declares the following.
 | `resources` | CPU, network, device, CAN, or serial claims |
 | `frontend` | optional static package UI served by the control backend |
 | `contracts` | package-local spec roots |
+
+Compare the Mobile manifest with
+`tutorials/subsystems/component.cleaner_executor/package.yaml`. The executor
+and each App set `contracts.spec_roots` to `[spec]`. Keep those package-local
+Action definitions with the archive. The executor also needs its
+`catalog.yaml`. The Compound only exports the standard `api.platform.v1`
+contract.
 
 The other top-level keys are `schema_version`, `version`, `description`,
 `subsystem_manifest`, `lifecycle` and `metadata`. Any other top-level key is
@@ -227,6 +237,10 @@ launch time by choosing distinct instance ids. A package must use
 `{{instance.id}}` or explicit parameters for runtime names if it is expected to
 run more than once.
 
+In this tutorial, use the exact App IDs declared in the deployment files.
+The Cleaner executor grants Actions to those IDs. A new name also needs a
+matching grant and credential.
+
 The Packages page accepts packages for `gateway`, `component`, `compound`, and
 `app` subsystem roles. `role: app` still has the strictest policy: application
 subsystems must call bound platform APIs rather than claiming NIC, CAN,
@@ -292,14 +306,22 @@ For the cleaner, deployment manifests bind package instances into public
 robot slots.
 
 ```text
-mobile_base_controller    -> installed mobile-base controller package instance
-manipulator_controller    -> installed manipulator controller package instance
-gripper_controller        -> installed gripper controller package instance
-perception_controller     -> installed perception controller package instance
-actuator_gateway      -> installed gateway package instance
-timed_digital_output_gateway -> installed gateway package instance
-application           -> selected cleaner application package
+mobile_base_controller       -> component.mobile.mobile_base
+manipulator_controller       -> component.manipulation.manipulator
+gripper_controller           -> component.gripper.gripper
+incinerator_component        -> component.incinerator.incinerator
+perception_controller        -> component.perception.perception
+localization_component       -> component.localizer.localizer
+navigation_component         -> component.navigation.navigation
+platform_executor            -> component.cleaner_executor.platform_executor
+actuator_gateway             -> gateway.device_gateway.actuator_servo
+timed_digital_output_gateway -> gateway.device_gateway.timed_digital_output
+radar_sensor_gateway         -> gateway.device_gateway.radar_source
+gnss_sensor_gateway          -> gateway.device_gateway.gnss_source
 ```
+
+The App and Compound use no slots. The selected App has one binding to
+`compound.cleaner.platform`, which resolves to the executor above.
 
 Gateway robot slots are Control-only. The cleaner's perception adapter is a
 Component instance, and GNSS uses a standard source Control on the Gateway. The
