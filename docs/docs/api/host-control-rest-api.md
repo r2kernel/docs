@@ -83,6 +83,12 @@ inventory, Event runtime state, Control runtime state, federation state,
 time-sync state, resource state, managed package instances, and WebSocket
 bridge health.
 
+`control.console` names the listener on which a browser reaches the Web Console:
+`scheme` (`http` or `https`), `host` (the bind address), `port`, and with native
+HTTPS the `origins` that the certificate covers. `control.ui_port` is the HTTP
+port of the configuration, which is closed while native HTTPS is on. Runtimes
+before 1.2.0 do not send `control.console`.
+
 `managed_instances` is keyed by active resource lease ID. Each value identifies
 the installed package and instance that owns that lease, plus its instance UI
 route when a frontend is available. Stopped instances are omitted. Runtime

@@ -10,8 +10,12 @@ Follow the pages in menu order when you are learning the operating model.
    change them.
 2. [CLI Tools](../operate/cli-tools.md) covers the host from SSH, scripts,
    package lifecycle commands, and service diagnostics.
-3. [Web Console Manual](../operate/web-console-manual.md) introduces the browser
-   operations surface for one host.
+   [Robot Commands](../operate/robot-commands.md) shows how to watch Events, call
+   Procedures and run Operations from the same shell.
+3. [Terminal Console](../operate/terminal-console.md) shows and controls one host
+   with text pages, in a browser and in a terminal.
+   [Web Console Manual](../operate/web-console-manual.md) covers its address and
+   access, and the Classic Console.
 4. [Time Sync Operations](../operate/time-sync-operations.md) covers clock
    readiness, sync modes, and timing evidence.
 5. [Web and API Security](../operate/web-and-api-security.md) explains browser

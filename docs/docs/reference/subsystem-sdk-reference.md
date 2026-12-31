@@ -304,7 +304,9 @@ cannot replace a failed initialization.
 
 `publish_event` publishes with the priority given when the topic was registered
 (Python `priority=...`, C++ `EventPublishSpec::priority`); a sample carries no
-priority of its own.
+priority of its own. Several threads of a subsystem can publish the same topic.
+Before 1.2.0, one of two samples that Python or C++ threads published at the same
+moment could be lost.
 
 For an Event of a provided API whose `frames.policy` is `spatial_ports` (for
 example `odometry` of `api.locomotion.odometry.v2`), `publish_event` first
@@ -319,6 +321,56 @@ without it is refused as `frame_mismatch` as well; the C++ codecs already refuse
 to encode a sample without a required field. The check costs one string
 comparison per mapped field.
 
+### Publisher Of An Event
+
+A subscription belongs to a topic, not to a provider. A subscriber receives the
+Events of every subsystem that publishes the topic, on its own host and on
+connected hosts. A binding does not change this.
+
+The callback gets the name of the publisher together with the times of the Event:
+
+| SDK | Publisher |
+| --- | --- |
+| Python | `timing.publisher`, where `timing` is the third argument of the callback |
+| C++ | `EventTimingMetadata::publisher` in `EventSubscribeSpec::metadata_callback` |
+| Rust | `Event::publisher` |
+
+When several subsystems can publish the topic, compare this name with the
+provider of your binding:
+
+```python
+def on_initialize(self):
+    self._base = None  # Events can arrive before on_start
+    self.register_event_subscribe(
+        topic="controlled_stop_state",
+        type="msg.motion.controlled_stop.v1/ControlledStopState",
+        callback=self._on_stop_state,
+    )
+    return True
+
+def on_start(self):
+    self._base = self.binding_target("stop")
+    return True
+
+def _on_stop_state(self, state, timestamp, timing):
+    if timing.publisher != self._base:
+        return  # another mobile base
+    self._stop_state = state
+```
+
+`binding_target` asks Control and can take up to 1 s. Do not call it for each
+Event. Call it again when the binding can have changed, for example once per
+second in the work loop.
+
+Two connected hosts must not have a subsystem of the same name on this topic:
+the name alone does not tell them apart, and a binding to such a name is refused.
+
+The publisher needs SDK and Control 1.2.0. A Control before 1.2.0 gives all
+Events of other hosts the publisher `stamped_stream_runtime`, or the name in
+`federation.subsystem_name`.
+
+### Event Names And Size
+
 Event endpoints must come from public spec contracts or `visibility: internal`
 manifest endpoint lists. Do not create endpoint names dynamically at runtime.
 
@@ -332,6 +384,12 @@ existing pool first
 Control unable to start. Lower `topic_buffer_slot_count` in the same change: the
 pool is slot size times slot count, and raising only the slot size can fill most
 of `/dev/shm`.
+
+Control stores the name of the publisher behind the payload of each Event of
+another host. For large payloads it keeps a second slot for each of these Events,
+as long as half of the pool stays free. Without it, an Event whose payload leaves no
+room for the name arrives with the publisher `stamped_stream_runtime`, and Control
+logs this once for each topic.
 
 ### Native Event Receive Capacity
 
@@ -503,9 +561,17 @@ authority. The Control source authority has `peer`, `epoch`, `source`,
 `source_session`, `source_registration`, `source_reference`, `target`,
 `target_session`, `target_registration`, `interface`, `binding_revision` and
 `topic`; the Protocol host authority has `kind` (always `protocol`), `peer`
-and `epoch`. Protocol Procedure and Operation requests carry the sender
-`host:<peer>`. Operation handlers run with the host authority captured when
-the Operation was accepted and no Control source authority.
+and `epoch`. Operation handlers run with the host authority captured when the
+Operation was accepted and no Control source authority.
+
+The handler of a Control endpoint, a Procedure or an Operation can also read
+the name of its caller: `context.source_subsystem_name` in Python and
+`request.sender` in C++. It is the subsystem that sent the request, or
+`host:<peer>` for a Procedure or Operation request from another host. Without a
+name it is `None` in Python and empty in C++. Use the name for logs and
+messages. It is not proven, so it is no reason to allow an action. Before 1.2.0,
+Procedure and Operation handlers in Python and Operation handlers in C++ got no
+name.
 
 ## Procedure Methods
 
@@ -538,6 +604,11 @@ name in `operation` next to `operation_id`. Unknown keys are ignored, so a
 request without its name key is answered with `ok` false, `error_code`
 `invalid_argument`, and `missing procedure name` or `missing operation name`.
 
+The Consoles and `r2kernel procedure call` send untyped requests. A typed
+Procedure answers them too: the SDK converts the JSON values to the request type
+and the answer back. Before 1.2.0, a Procedure of `register_typed_procedure` in
+Python refused them with `unknown procedure`.
+
 A C++ typed Procedure handler failure on an untimed call returns a nonzero
 transport status with diagnostic payload; typed callers report failure instead
 of decoding those diagnostic bytes as a successful response. This does not add
@@ -547,7 +618,7 @@ a new response envelope or change payload encoding.
 
 | Purpose | Python | C++ |
 | --- | --- | --- |
-| Register Operation | `register_operation(name, handler, request_type=..., feedback_type=..., result_type=..., state_type=..., timing_support=...)` | `register_operation(name, handler, OperationOptions)` |
+| Register Operation | `register_operation(name, handler, request_type=..., feedback_type=..., result_type=..., state_type=..., timing_support=..., concurrent=False)` | `register_operation(name, handler, OperationOptions)` |
 | Start Operation server | `start_operation_server()` | `start_operation_server()` |
 | Stop Operation server | `stop_operation_server()` | `stop_operation_server()` |
 | List Operation names | `get_operation_info()` | `get_operation_info()` |
@@ -564,6 +635,17 @@ a new response envelope or change payload encoding.
 | Publish result | `publish_operation_result(operation_id=..., payload=...)` | `OperationContext::publish_result(...)` |
 | Publish state | `publish_operation_state(operation_id=..., state=..., payload=...)` | `OperationContext::publish_state(...)` |
 | Complete operation | `complete_operation(...)` | `OperationContext::succeed(...)`, `fail(...)`, or `canceled(...)` |
+
+In C++ and Rust every Operation runs on a thread of its own. In Python the handlers of a
+subsystem run one after the other, so a second goal waits until the first handler has
+returned. With `concurrent=True` each goal of that Operation gets its own thread, too. A
+provider that ends the running goal when a new one arrives needs this. Its handler must
+then protect the data that it shares.
+
+A caller has one callback for each Operation and kind of event (result, state,
+feedback). A second `subscribe_operation_result` for the same Operation replaces the
+first. When several goals run at the same time, subscribe once and use the Operation ID
+of the message to find the goal.
 
 Without a start timeout the provider receives a null `timeout_ms` and the caller
 waits at most 1000 ms; a given timeout is sent as is and bounds the wait.

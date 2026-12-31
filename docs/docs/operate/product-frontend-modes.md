@@ -57,6 +57,10 @@ control:
 the configured index file for unknown frontend paths, which is the normal mode
 for React, Svelte, Vue, and similar SPA builds.
 
+In the mode `bundled`, `index` chooses the start page: `index.html` is the
+[terminal Console](terminal-console.md), and `classic.html` is the
+[Classic Console](web-console-manual.md#classic-console).
+
 The same fields are available in Web Console Settings and in
 `r2kernel config`.
 

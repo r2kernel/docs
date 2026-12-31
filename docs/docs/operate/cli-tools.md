@@ -22,13 +22,19 @@ lower-level binaries described below.
 | Command | Dispatches to | Purpose |
 |---|---|---|
 | `r2kernel status` | `r2kernel-doctor` | show installed runtime status and diagnostics |
-| `r2kernel console [args]` | built in | show and control the host in a text terminal; see [Terminal Console](terminal-console.md) |
+| `r2kernel console [args]` | built in | show and control the host in a text terminal, with the same pages as the Web Console; see [Terminal Console](terminal-console.md) |
 | `r2kernel control [args]` | `r2kernel-control` | run the host control backend directly |
 | `r2kernel serve [args]` | `r2kernel-control` | alias for `r2kernel control` |
 | `r2kernel config ...` | `r2kernel-config` | inspect or edit runtime configuration |
+| `r2kernel config apply` | built in | apply saved settings; see [Robot Commands](robot-commands.md#apply-saved-settings) |
 | `r2kernel package ...` | `r2kernel-package` | validate or build managed packages |
 | `r2kernel package list [--json]` | built in | list the packages that Control knows, and the packages that it cannot use with the reason; see [Packages That Cannot Be Used](resource-control.md#packages-that-cannot-be-used) |
 | `r2kernel package recover` | built in | list package instances that ended without a stop request and start them again; see [Interrupted Instances](resource-control.md#interrupted-instances) |
+| `r2kernel package install`, `package uninstall` | built in | change the installed packages; see [Robot Commands](robot-commands.md#install-and-remove-packages) |
+| `r2kernel event ...` | built in | list topics and watch Events; see [Robot Commands](robot-commands.md#watch-events) |
+| `r2kernel procedure ...`, `r2kernel operation ...` | built in | call Procedures and run Operations; see [Robot Commands](robot-commands.md#call-procedures-and-run-operations) |
+| `r2kernel spec ...` | built in | read contracts and messages; see [Robot Commands](robot-commands.md#read-contracts) |
+| `r2kernel api-key ...` | built in | list, create and revoke API keys; see [Robot Commands](robot-commands.md#manage-api-keys) |
 | `r2kernel launch ...` | `r2kernel-launch` | start, restart, stop, and inspect managed package leases |
 | `r2kernel deploy ...` | built in | validate, plan, start, restart, stop, or inspect robot application deployments |
 | `r2kernel subsystem ...` | `r2kernel-subsystem` | inspect registered subsystem sessions, clean stale state and release reserved platform resources |
@@ -291,7 +297,7 @@ process is always relaunched through the managed detached path.
 
 If you start a subsystem without a required binding during development, it can
 remain registered in `WaitingBinding` instead of failing at process start. Use
-Runtime Graph in the Web Console, or the subsystem binding commands, to bind it
+the **Topology** page of the Web Console, or the subsystem binding commands, to bind it
 after both sides are visible.
 
 ```text

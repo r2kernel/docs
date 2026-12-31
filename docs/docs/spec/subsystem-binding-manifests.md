@@ -428,7 +428,7 @@ flowchart LR
 - Spatial diagrams add resolved ports, static mounts, dynamic transforms, and
   stale-edge diagnostics from the runtime frame graph.
 
-The Web Console Runtime graph uses the live control status snapshot. When a
+The graph of the Web Console uses the live control status snapshot. When a
 subsystem SDK reports manifest and binding status, the graph can show running
 subsystems, provided interfaces, required interfaces, and binding edges in the
 same view as Event and Control endpoints.

@@ -74,6 +74,7 @@ because a published ID keeps its content within its version.
 | `component.controlled_stop.v1` | component | [controlled stop](api-contract-reference.md#api-motion-controlled-stop-v1) |
 | `component.manipulator.v1` | component | [articulated state](api-contract-reference.md#api-motion-articulated-state-v1)<br>[articulated velocity](api-contract-reference.md#api-motion-articulated-velocity-v1)<br>[articulated trajectory](api-contract-reference.md#api-motion-articulated-trajectory-v1)<br>[manipulator state](api-contract-reference.md#api-motion-manipulator-state-v1)<br>[manipulator cartesian](api-contract-reference.md#api-motion-manipulator-cartesian-v1)<br>[manipulator tooling](api-contract-reference.md#api-motion-manipulator-tooling-v1) |
 | `component.gripper.v1` | component | `api.end_effector.gripper.v1` |
+| `component.gripper.motion.v1` | component | [gripper motion](api-contract-reference.md#api-end-effector-gripper-motion-v1) (preview) |
 | `component.mobile_base.v1` | component | [locomotion velocity](api-contract-reference.md#api-locomotion-velocity-v1)<br>[velocity reference](api-contract-reference.md#api-locomotion-velocity-reference-v1)<br>[mobile-base state](api-contract-reference.md#api-locomotion-mobile-base-state-v1) |
 | `component.mobile_base.odometry.v1` | component | [locomotion velocity](api-contract-reference.md#api-locomotion-velocity-v1)<br>[velocity reference](api-contract-reference.md#api-locomotion-velocity-reference-v1)<br>[mobile-base state](api-contract-reference.md#api-locomotion-mobile-base-state-v1)<br>[odometry](api-contract-reference.md#api-locomotion-odometry-v1) |
 | `component.mobile_base.odometry.v2` | component | [locomotion velocity](api-contract-reference.md#api-locomotion-velocity-v1)<br>[velocity reference](api-contract-reference.md#api-locomotion-velocity-reference-v1)<br>[mobile-base state](api-contract-reference.md#api-locomotion-mobile-base-state-v1)<br>[odometry v2](api-contract-reference.md#api-locomotion-odometry-v2) |
@@ -81,6 +82,7 @@ because a published ID keeps its content within its version.
 | `component.mobile_base.autonomous.v1` | component | [locomotion velocity](api-contract-reference.md#api-locomotion-velocity-v1)<br>[velocity reference](api-contract-reference.md#api-locomotion-velocity-reference-v1)<br>[mobile-base state](api-contract-reference.md#api-locomotion-mobile-base-state-v1)<br>[localization](api-contract-reference.md#api-localization-v1)<br>[navigation](api-contract-reference.md#api-navigation-v1) |
 | `component.perception.v1` | component | `api.perception.query.v1` |
 | `component.localizer.v1` | component | [localization](api-contract-reference.md#api-localization-v1) |
+| `component.localizer.initialization.v1` | component | [localization](api-contract-reference.md#api-localization-v1)<br>[localization initialization](api-contract-reference.md#api-localization-initialization-v1) (preview) |
 | `component.navigation.v1` | component | [navigation](api-contract-reference.md#api-navigation-v1) |
 | `component.trigger_actuator.v1` | component | [actuation trigger](api-contract-reference.md#api-actuation-trigger-v1) |
 

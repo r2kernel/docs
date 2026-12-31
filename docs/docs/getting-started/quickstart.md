@@ -38,7 +38,8 @@ succeed. For a refusal or failed check, use
 [Troubleshooting](../operate/troubleshooting.md).
 
 Open the [local Web Console](http://127.0.0.1:18080/) in a browser on the installed
-host. For another host or a custom connection, follow
+host. It opens the [terminal Console](../operate/terminal-console.md): click a page
+name, or press its number. For another host or a custom connection, follow
 [Console Access](../operate/web-console-manual.md#access) and
 [Web and API Security](../operate/web-and-api-security.md).
 

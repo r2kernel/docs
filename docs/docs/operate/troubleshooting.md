@@ -46,8 +46,8 @@ Check whether the required and provided interfaces use the same contract.
 r2kernel subsystem status
 ```
 
-In Web Console Runtime Graph, select the required interface and verify the
-compatible providers list. Bindings are one required interface to one provider.
+On the **Topology** page of the Web Console, open the bindings of the subsystem and
+verify the providers that fit the required interface. Bindings are one required interface to one provider.
 Multiple required interfaces may bind to the same provider.
 
 ## Timed Control Problems
@@ -61,7 +61,7 @@ If a Control, Procedure, or Operation path times out, check these in order.
 5. Cross-host deployments have accepted clock status when timed metadata is
    required.
 
-Use Web Console Runtime Graph or `/api/v1/control/status` to inspect interface and
+Use the **Runtime** page of the Web Console or `/api/v1/control/status` to inspect interface and
 endpoint status.
 
 ## Event Flooding
@@ -75,7 +75,7 @@ If Event counts grow unexpectedly.
    `visibility: internal` endpoint lists.
 2. Check that application code reuses declared Event names instead of creating a
    new channel per operation.
-3. Use Web Console Runtime Graph with internal endpoints shown only when you are
+3. Use the graph of the [Classic Console](web-console-manual.md#classic-console) with internal endpoints shown only when you are
    debugging endpoint growth.
 
 Gateway and component providers should use public `api.*` contracts for public

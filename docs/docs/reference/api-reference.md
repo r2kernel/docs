@@ -16,6 +16,8 @@ Reference API pages list the public surface in a denser form.
 | [Thruster Control](thruster-control.md) | arming, command values, and what happens when commands stop |
 | [Microphone And Speaker (Preview)](microphone-and-speaker.md) | audio blocks, recording with an index, playback queue, stop, and gaps |
 | [Articulated Power And Controlled Stop](articulated-power-and-controlled-stop.md) | joint drive power, drive faults, and a latched stop with measured rest |
+| [Gripper Motion (Preview)](gripper-motion.md) | goals, outcomes, limits, and the force on a held object |
+| [Localizer Start Pose (Preview)](localizer-start-pose.md) | start pose, confirmation, outcomes, and states |
 | [Subsystem SDK Reference](subsystem-sdk-reference.md) | Python and C++ subsystem-author classes, lifecycle hooks, method groups, and resource helpers |
 | [Rust SDK Reference](rust-sdk-reference.md) | The calls of the Rust SDK with their Python names |
 | [Host Control REST Routes](host-control-rest-routes.md) | HTTP routes exposed by the control backend |

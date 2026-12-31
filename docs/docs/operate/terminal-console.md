@@ -1,14 +1,14 @@
 # Terminal Console
 
 The terminal Console shows and controls a R2Kernel host in a text terminal. It
-uses the same Control API as the Web Console. You can use it in three ways:
+uses the same Control API as every other client. You can use it in three ways:
 
 - in a terminal on the host
 - over SSH, without a browser
-- in a browser, on the page `/webtcli.html`
+- in a browser, as the start page of the Web Console
 
 The terminal Console is not a shell. It cannot run commands of the operating
-system.
+system. For single commands and scripts, see [Robot Commands](robot-commands.md).
 
 ## Start on the Host
 
@@ -68,21 +68,18 @@ The role of the key decides what you can do. See [Permissions](#permissions).
 
 ## Open in a Browser
 
-1. Set an administrator password and turn on Console login. See
-   [Web Login](web-and-api-security.md#web-login).
-2. Open the Web Console address with the path `/webtcli.html`, for example
-   `https://robot.example.com:8443/webtcli.html`.
-3. Sign in with the Console password.
+The terminal Console is the start page of the Web Console. Open the address of
+the Web Console, for example `http://127.0.0.1:18080/`. When Console login is on,
+sign in with the Console password first.
 
-The page works only in these cases:
+The rules are the same as for the other pages of the Web Console: who may
+connect, HTTP or HTTPS, and login. See
+[Web and API Security](web-and-api-security.md).
 
-- The browser uses the native HTTPS address of the Web Console, or it runs on
-  the same host and uses `http://localhost` or `http://127.0.0.1` with the port
-  of the Web Console. Plain HTTP over the network is refused.
-- There is no proxy between the browser and the HTTP address.
-- Console login is on.
-- Control does not run as root. A normal installation runs Control as the user
-  `r2kernel`.
+!!! warning
+    Plain HTTP is not encrypted. The page shows **Not encrypted** when it is open
+    over the network without HTTPS. Turn on HTTPS on the page Settings, group
+    Console connection.
 
 The page has these buttons:
 
@@ -90,17 +87,30 @@ The page has these buttons:
 | --- | --- |
 | **Install package** | choose a package file on your computer and install it |
 | **Disconnect**, **Connect** | close or open the terminal Console; you stay signed in |
-| **Sign out** | end the session and close the terminal Console |
-| **Open OS Terminal**, **Open package UI** | appear after you choose an Open action in the terminal Console |
+| **Sign out** | end the session and close the terminal Console; only with Console login |
+| **Classic Console** | open the [earlier Web Console](web-console-manual.md#classic-console) |
+| **Open OS Terminal**, **Open package UI** | appear after you choose an Open action in the terminal Console; package UIs do not open at the native HTTPS address |
+
+The address keeps the open page. Add `?app=` and the name of a page to open it
+directly, for example `http://127.0.0.1:18080/console?app=packages`.
+
+When the connection ends, for example because Control restarts, the page keeps
+the last screen, makes it darker, and connects again. When the network fails without
+ending the connection, the page notices it after about one minute. After a restart of Control
+you have to sign in again when Console login is on. The page does not connect again after you selected
+**Disconnect**.
 
 The page does not need the OS terminal. It works when
 `control.web_terminal.enabled` is `false`.
+
+When Control runs as root, for example in a container, or not on Linux, it cannot
+run the terminal Console. The Classic Console is the start page there.
 
 ## Pages
 
 | Key | Page | What it shows |
 | --- | --- | --- |
-| `1` | Overview | readiness, resource service, time sync, your sign-in state, and connected hosts |
+| `1` | Overview | readiness, resource service, time sync, your sign-in state, the open listeners, and connected hosts |
 | `2` | Runtime | subsystems with their state, and actions for them |
 | `3` | Resources | CPU, memory, network interfaces, CAN and other devices, and active leases |
 | `4` | Topology | subsystems as cards, and the bindings between them as lines |
@@ -122,24 +132,60 @@ The page does not need the OS terminal. It works when
 | `/` | filter the list; `Enter` keeps the filter, `Esc` removes it |
 | `Esc` | close a window or remove the filter |
 | `Ctrl+R` | update the page now |
-| `q`, `Ctrl+C` | quit |
+| `q`, `Ctrl+C` | quit; in a browser, close the page instead |
 
 In the list of actions, press `Enter` or the letter of the action. In a form,
 `Tab` goes to the next field. `Enter` sends the request from any field, so fill
 in all fields first. `Esc` closes the form and sends nothing.
 
-Keys on the Topology page:
+### Mouse
+
+| Mouse | Action |
+| --- | --- |
+| click the name of a page | open the page |
+| click a row | select it |
+| click the selected row | show its actions, as with `Enter` |
+| click an action or a field of a form | choose it |
+| click **/ Filter** or **Enter Actions** at the bottom, or a key of an open window, for example **Enter Submit** | the same as the key |
+| click next to a list of actions | close it; a form stays open |
+| wheel | move the selection |
+
+To select text for copying, hold `Shift` while you drag. In a browser on a Mac,
+hold `Option` instead. Some terminal programs use another key.
+
+### Topology Page
+
+The cards stand in columns from left to right: gateways, components, compounds
+and apps. Each role has its own color, and the bottom line of the page explains
+the colors. Components that use each other stand in neighboring columns. Inside a
+column, the order keeps the lines short and avoids crossings. Cards without a
+binding are at the bottom.
 
 | Key | Action |
 | --- | --- |
 | `Up`, `Down` | select a card |
-| `Space` | show or hide the interfaces of the selected card |
+| `Space` | show or hide the interfaces, frames and mounts of the selected card |
 | `Enter` | show the bindings of the selected card; `Enter` or `Esc` goes back |
 | `Left`, `Right`, `Page Up`, `Page Down` | move the view |
-| `r` | put all cards back to their first position |
+| `r` | align all cards automatically |
+| `s` | show or hide the lines of the mounts |
 
-You can also use the mouse there: click a card to select it, drag it to move it,
-and point at a line to see the binding.
+With the mouse, click a card to select it, drag it to move it, and point at a line
+to see the binding. Hold the middle button and drag to move the view, also when
+the pointer is on a card. Click **Auto align** at the top right to put all cards
+back into their columns. It does the same as `r`.
+
+An open card also lists the frames of the subsystem and, for a compound, its
+mounts. `Frame body ← mobility.body` is a frame that the compound takes from its
+requirement `mobility`. `Mount arm_on_body` names a mount, and the row below shows
+its parent and its child.
+
+Click **[ ] Spatial** at the top right to draw the mounts as dashed lines. Each
+mount has two lines, one from the subsystem with the parent frame and one from
+the subsystem with the child frame. The bottom line explains the colors. The
+button is there only when the graph has mounts. Point at a line, a frame or a
+mount to see the frames, the position and the rotation. A mount has a fixed pose.
+When the measured pose of one of its parts is old, the text says `Stale`.
 
 `--graphics kitty` draws the Topology page with pixels. The terminal must support
 the Kitty graphics protocol. `--graphics auto` does this only when it recognizes
@@ -187,20 +233,37 @@ directory and the reason, and it has no actions until you
 
 **Install archive** asks for a path. The path is on the computer that runs
 `r2kernel console`. In the browser, use the button **Install package** instead.
+An installation can take up to 5 minutes. You can go on with actions on the other
+pages meanwhile. Control works on one package request at a time: start, stop,
+restart and uninstall wait until the installation has ended, and the Packages page
+shows the list from before it. When an action waits longer than 30 seconds, the
+Console stops waiting. After the installation, look at the state of the instance,
+and repeat the action when nothing has changed.
 
 In the restart form, empty fields keep the recorded values.
 
 An instance is *interrupted* when it ended without a stop request, for example
 after a restart of the host. Control keeps its start request. **Restart with the
-recorded request** starts it again. **Discard the recorded request** deletes the
-request, and you cannot get it back. To start several interrupted instances in
-the correct order, use `r2kernel package recover` on the host. See
+recorded request** starts it again after you enter `yes`. **Discard the recorded
+request** deletes the request, and you cannot get it back. To start several
+interrupted instances in the correct order, use `r2kernel package recover` on
+the host. See
 [Interrupted Instances](resource-control.md#interrupted-instances).
+
+### Messages
+
+When you call a Procedure or start an Operation, the Console compares the names
+and types of the parameters with the message type of the provider. If they do not
+fit, it sends nothing and shows the reason in the form, so that you can correct
+it. If it cannot compare them, for example because this host has another version
+of the message, it sends the request and says that the parameters were not
+checked.
 
 ### When No Answer Arrives
 
-The Console waits 30 seconds for the answer to an action. If no answer arrives,
-it shows "The result is not known". Control may still carry out the request.
+The Console waits 30 seconds for the answer to an action, and 5 minutes for an
+installation. If no answer arrives, it shows "The result is not known". Control
+may still carry out the request.
 Look at the current state before you repeat it.
 
 ## Permissions
@@ -212,14 +275,14 @@ Look at the current state before you repeat it.
 | `admin` | also install and uninstall packages, and read and change settings |
 
 - With `--api-key-file` you have the role of the key.
-- In the browser you are signed in as the administrator, so you have the role
-  `admin`.
+- In the browser you have the role `admin`, with and without Console login.
 - When API security is off, everyone who can reach the API has the role `admin`.
   By default the API is open only to the same host.
 
-Some settings are available only in the Web Console and on the browser page, for
-every role: the administrator password, API keys, the Console connection (HTTP or
-HTTPS) and **Apply saved Terminal policy**.
+Some settings are available only in a browser: the administrator password, the
+Console connection (HTTP or HTTPS) and **Apply saved Terminal policy**. With the
+role `admin` you can also create and revoke API keys in a terminal, here or with
+[`r2kernel api-key`](robot-commands.md#manage-api-keys).
 
 ## Security of the Browser Page
 
@@ -231,22 +294,23 @@ HTTPS) and **Apply saved Terminal policy**.
   the session ends, the terminal Console closes.
 - Everybody who uses your signed-in browser can control the robot. Sign out when
   you finish.
+- When Console login is off, everybody who can reach the address can control the
+  robot. Turn login on before you open the address to the network.
 
 ## Limits
 
-These limits apply to the browser page. It shares the first four with the
-[OS terminal](web-console-manual.md#terminal).
+These limits apply to the browser page. The limits of the
+[OS terminal](web-console-manual.md#terminal) do not count here.
 
-| Limit | Default | Setting |
-| --- | --- | --- |
-| open terminals at the same time | 2 | `control.web_terminal.max_sessions` |
-| time without input | 15 minutes | `control.web_terminal.idle_timeout_sec` |
-| length of one terminal session | 1 hour | `control.web_terminal.max_session_duration_sec` |
-| new connections per minute from one address | 5 | fixed |
-| length of the Console login | 1 hour | `security.web.session_timeout_sec` |
+| Limit | Value |
+| --- | --- |
+| open pages at the same time, for all users together | 16 |
+| new connections per minute from one address | 30 |
+| length of the Console login | 1 hour, setting `security.web.session_timeout_sec` |
 
-Updates on the screen do not count as input. When you apply the settings of the
-OS terminal, Control closes the open terminal Consoles.
+Each open page runs one small program on the robot. A page without input stays
+open. When a computer goes to sleep or loses the network, Control closes its page
+after about 45 seconds.
 
 The Messages page keeps the newest 32 Event messages. An answer from Control can
 have at most 8 MiB.
@@ -258,15 +322,14 @@ have at most 8 MiB.
 | `the Console requires a terminal` | run it in a terminal; with SSH use `ssh -t` |
 | `API keys require a loopback HTTP endpoint` | run the Console on the robot, see [Start over SSH](#start-over-ssh) |
 | `Control API unavailable` | check that Control runs: `r2kernel system status` |
-| `Enable Console login to use the terminal Console.` | turn on Console login, then sign in |
 | `The terminal connection could not be opened.` | see the list below |
-| `Terminal Console closed.` | the session ended, for example because of a limit; select **Connect** or sign in again |
 
 When the browser page cannot open the terminal connection, check these points:
 
-- The address uses HTTPS, or the browser runs on the same host.
-- There is no proxy between the browser and an HTTP address.
-- No more terminals are open than the limit allows. Close one, or wait until it
-  ends.
-- You did not connect more than five times in the last minute. Wait one minute.
+- Not more than 16 pages are open. Close one.
+- You did not connect more than 30 times in the last minute. Wait one minute.
+- A proxy between the browser and Control passes WebSocket connections and the
+  headers `Host` and `Origin` unchanged.
 - Control does not run as root.
+
+If the page still does not work, use the Classic Console at `/classic.html`.

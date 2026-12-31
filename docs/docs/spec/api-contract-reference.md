@@ -9,6 +9,7 @@ This page is generated from `spec/apis`. An API contract owns endpoint shape and
 | `api.actuator.servo.v1` | 0 | 1 | 0 | 0 |
 | `api.actuator.thruster.v1` | 0 | 1 | 0 | 0 |
 | `api.diagnostics.health.v1` | 1 | 0 | 2 | 0 |
+| `api.end_effector.gripper.motion.v1` | 1 | 0 | 3 | 2 |
 | `api.end_effector.gripper.v1` | 0 | 0 | 3 | 0 |
 | `api.io.analog.input.v1` | 0 | 0 | 1 | 0 |
 | `api.io.analog.output.v1` | 0 | 0 | 2 | 0 |
@@ -17,6 +18,7 @@ This page is generated from `spec/apis`. An API contract owns endpoint shape and
 | `api.io.digital.output.v1` | 0 | 0 | 2 | 0 |
 | `api.io.digital.timed_output.v1` | 0 | 1 | 0 | 0 |
 | `api.io.input.source.v1` | 0 | 1 | 0 | 0 |
+| `api.localization.initialization.v1` | 0 | 0 | 1 | 1 |
 | `api.localization.v1` | 2 | 0 | 0 | 0 |
 | `api.locomotion.diff_drive.v1` | 2 | 0 | 2 | 0 |
 | `api.locomotion.legged.state.v1` | 4 | 0 | 0 | 0 |
@@ -170,6 +172,44 @@ Shared provider health publication, query, and fault reset contract.
 | --- | --- | --- |
 | `get_health` | request=msg.core.common.primitive.v1/Empty, response=msg.diagnostics.health.v1/HealthStatus, timing_support=none | idempotency=endpoint_defined; side_effects=endpoint_defined |
 | `clear_fault` | request=msg.diagnostics.health.v1/ClearFaultRequest, response=msg.core.common.primitive.v1/BoolValue, timing_support=none | idempotency=endpoint_defined; side_effects=endpoint_defined |
+
+### Contract Semantics
+
+| Area | Declaration |
+| --- | --- |
+| `frames` | policy=endpoint_declared; dynamic_frames=owning_message_only |
+| `timing` | clock_domain=r2kernel_sync; event_envelope={'observed': 'observed_at_sync_ns', 'published': 'published_at_sync_ns', 'received': 'received_at_sync_ns'}; control_envelope={'generated': 'generated_at_sync_ns', 'sent': 'sent_at_sync_ns', 'execute': 'execute_at_sync_ns', 'valid_until': 'valid_until_sync_ns'} |
+| `state_model` | owner=provider; lifecycle=runtime_managed |
+| `failure_semantics` | transport=runtime_status; domain=endpoint_response |
+| `authority` | owner=provider; command_arbitration=exclusive_required_binding |
+| `limits` | source=provider; enforcement=provider |
+| `conformance` | level=public; payload_time=runtime_envelope |
+
+<a id="api-end-effector-gripper-motion-v1"></a>
+## `api.end_effector.gripper.motion.v1`
+
+**Preview.** Not yet used with a real gripper, so it may still change. Preview. Move the fingers of a gripper to a width, or grasp an object with a limited force.
+
+### Events
+
+| Endpoint | Payloads and timing | Semantics |
+| --- | --- | --- |
+| `gripper_motion_state` | type=msg.end_effector.gripper.v1/GripperMotionState, direction=publish | observation=provider_sample; delivery=best_effort_latest; fanout=allowed |
+
+### Procedures
+
+| Endpoint | Payloads and timing | Semantics |
+| --- | --- | --- |
+| `get_gripper_motion_state` | request=msg.core.common.primitive.v1/Empty, response=msg.end_effector.gripper.v1/GripperMotionState, timing_support=none | idempotency=read_only; side_effects=none |
+| `get_gripper_limits` | request=msg.core.common.primitive.v1/Empty, response=msg.end_effector.gripper.v1/GripperLimits, timing_support=none | idempotency=read_only; side_effects=none |
+| `stop_gripper` | request=msg.core.common.primitive.v1/Empty, response=msg.core.common.result.v1/Result, timing_support=none | idempotency=idempotent; side_effects=stops_motion |
+
+### Operations
+
+| Endpoint | Payloads and timing | Semantics |
+| --- | --- | --- |
+| `move_gripper` | request=msg.end_effector.gripper.v1/MoveGripperGoal, feedback=msg.end_effector.gripper.v1/GripperMotionFeedback, result=msg.end_effector.gripper.v1/GripperMotionResult, timing_support=none | progress=feedback_stream; cancellation=required; terminal_states=['succeeded', 'failed', 'canceled', 'rejected'] |
+| `grasp_object` | request=msg.end_effector.gripper.v1/GraspGoal, feedback=msg.end_effector.gripper.v1/GripperMotionFeedback, result=msg.end_effector.gripper.v1/GripperMotionResult, timing_support=none | progress=feedback_stream; cancellation=required; terminal_states=['succeeded', 'failed', 'canceled', 'rejected'] |
 
 ### Contract Semantics
 
@@ -370,6 +410,35 @@ Control-only polling contract for the latest state of the digital and analog inp
 | `authority` | owner=provider; command_arbitration=exclusive_required_binding |
 | `limits` | source=binding; enforcement=provider |
 | `conformance` | level=public; payload_time=runtime_envelope_and_sample_source_time |
+
+<a id="api-localization-initialization-v1"></a>
+## `api.localization.initialization.v1`
+
+**Preview.** Not yet used with a real localizer, so it may still change. Preview. Give a localizer the pose of the robot and learn whether measurements confirmed it.
+
+### Procedures
+
+| Endpoint | Payloads and timing | Semantics |
+| --- | --- | --- |
+| `get_initialization_state` | request=msg.core.common.primitive.v1/Empty, response=msg.localization.initialization.v1/InitializationState, timing_support=none | idempotency=read_only; side_effects=none |
+
+### Operations
+
+| Endpoint | Payloads and timing | Semantics |
+| --- | --- | --- |
+| `initialize_pose` | request=msg.localization.initialization.v1/InitializePoseGoal, feedback=msg.localization.initialization.v1/InitializePoseFeedback, result=msg.localization.initialization.v1/InitializePoseResult, timing_support=none | progress=feedback_stream; cancellation=required; terminal_states=['succeeded', 'failed', 'canceled', 'rejected'] |
+
+### Contract Semantics
+
+| Area | Declaration |
+| --- | --- |
+| `frames` | policy=endpoint_declared; dynamic_frames=owning_message_only |
+| `timing` | clock_domain=r2kernel_sync; event_envelope={'observed': 'observed_at_sync_ns', 'published': 'published_at_sync_ns', 'received': 'received_at_sync_ns'}; control_envelope={'generated': 'generated_at_sync_ns', 'sent': 'sent_at_sync_ns', 'execute': 'execute_at_sync_ns', 'valid_until': 'valid_until_sync_ns'} |
+| `state_model` | owner=provider; lifecycle=runtime_managed |
+| `failure_semantics` | transport=runtime_status; domain=endpoint_response |
+| `authority` | owner=provider; command_arbitration=exclusive_required_binding |
+| `limits` | source=provider; enforcement=provider |
+| `conformance` | level=public; payload_time=runtime_envelope |
 
 <a id="api-localization-v1"></a>
 ## `api.localization.v1`

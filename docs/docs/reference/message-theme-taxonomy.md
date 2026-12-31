@@ -37,6 +37,7 @@ the domain message that owns the spatial value.
 | `msg.motion.articulated.v1` | generic jointed-mechanism motion |
 | `msg.motion.articulated.power.v1` | drive power state and requests of an articulated device |
 | `msg.motion.controlled_stop.v1` | a latched stop with measured rest |
+| `msg.end_effector.gripper.v1` (preview) | width and force goals, results, and state of a gripper |
 | `msg.motion.manipulator.v1` | manipulator task-space, tooling, calibration, and kinematics |
 | `msg.motion.execution.v1` | shared motion execution state and scaling |
 | `msg.locomotion.velocity.v1` | body-velocity commands, acknowledgement, limits, and stop |
@@ -48,6 +49,7 @@ the domain message that owns the spatial value.
 | `msg.sensor.force_torque.v1` | raw force and torque samples and source cycles |
 | `msg.media.audio.v1` (preview) | audio blocks and the cycles of microphones and speakers |
 | `msg.localization.v1` | pose estimates and localization status |
+| `msg.localization.initialization.v1` (preview) | start pose of a localizer and its confirmation |
 | `msg.mapping.v1` | maps and mapping state |
 | `msg.navigation.v1` | goals, paths, feedback, results, and navigation state |
 | `msg.perception.v1` | queries, detections, object poses, and perception streams |

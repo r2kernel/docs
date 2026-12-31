@@ -140,6 +140,9 @@ Response example.
 }
 ```
 
+`publisher` is the subsystem that published the Event, also when it runs on
+another host.
+
 `data` is currently the same base64 payload as `payload_b64` for browser
 compatibility. Prefer `payload_b64` for new clients.
 
@@ -159,7 +162,7 @@ text with two lowercase hexadecimal digits for each byte: the bytes `01 ab` are 
 and an empty field is `""`. An example is `detail` in the reply of
 `api.end_effector.gripper.v1`. Only `payload_b64` of an [Event message](#event-message)
 is base64, because it holds the whole message. A Python handler gets a `bytes` field of
-`params` as this text.
+`params` as this text, and a handler of `register_typed_procedure` as `bytes`.
 
 ### Ping
 

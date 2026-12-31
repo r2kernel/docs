@@ -21,6 +21,7 @@ Important public families include the following.
 - `msg.actuator.servo.v1`
 - `msg.motion.articulated.v1`
 - `msg.motion.articulated.power.v1`, `msg.motion.controlled_stop.v1`
+- `msg.end_effector.gripper.v1` (preview)
 - `msg.motion.manipulator.v1`
 - `msg.locomotion.velocity.v1`
 - `msg.locomotion.mobile_base.v1`, `msg.locomotion.mobile_base.v2` (`Odometry` only)
@@ -34,7 +35,7 @@ Important public families include the following.
 - `msg.sensor.lidar.v1`, `msg.sensor.pointcloud.v1`
 - `msg.io.digital.timed_output.v1`, `msg.io.analog.timed_output.v1`, `msg.io.input.v1`
 - `msg.actuator.thruster.v1`
-- `msg.localization.v1`
+- `msg.localization.v1`, `msg.localization.initialization.v1` (preview)
 - `msg.mapping.v1`
 - `msg.navigation.v1`
 - `msg.perception.v1`

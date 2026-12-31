@@ -2,7 +2,7 @@ site_name: R2Kernel Docs
 site_description: Runtime kernel documentation for software-defined robotics with R2Kernel.
 site_url: https://docs.r2kernel.org/
 extra:
-  r2kernel_version: v1.1.0
+  r2kernel_version: v1.2.0
 theme:
   name: material
   custom_dir: overrides
@@ -51,6 +51,7 @@ nav:
       - Operator Overview: operate/operator-overview.md
       - Runtime Configuration: operate/runtime-configuration.md
       - CLI Tools: operate/cli-tools.md
+      - Robot Commands: operate/robot-commands.md
       - Web Console Manual: operate/web-console-manual.md
       - Terminal Console: operate/terminal-console.md
       - Time Sync Operations: operate/time-sync-operations.md
@@ -99,6 +100,8 @@ nav:
           - Thruster Control: reference/thruster-control.md
           - Microphone And Speaker (Preview): reference/microphone-and-speaker.md
           - Articulated Power And Controlled Stop: reference/articulated-power-and-controlled-stop.md
+          - Gripper Motion (Preview): reference/gripper-motion.md
+          - Localizer Start Pose (Preview): reference/localizer-start-pose.md
           - Subsystem SDK Reference: reference/subsystem-sdk-reference.md
           - Rust SDK Reference: reference/rust-sdk-reference.md
           - Host Control REST Routes: reference/host-control-rest-routes.md

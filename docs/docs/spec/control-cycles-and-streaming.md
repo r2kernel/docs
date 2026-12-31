@@ -290,17 +290,41 @@ contracts. Complete-frame failures invalidate the connection without replay.
 When an exchange on a prepared lane misses its deadline after it reached
 Control, or Control closes or resets the lane's connection (end of stream
 before a frame, or a send that fails with EPIPE or a receive that fails with
-ECONNRESET), the C++ and Python SDKs raise that exchange's error and then
-re-prepare the lane once, with its original capacities, completion mode and
-preparation timeout, after Control has closed the failed connection. The call
-that failed returns after that bounded re-preparation (at most the lane's
-preparation timeout). If re-preparation fails, the lane stays invalid until an
-explicit preparation or rebind. Route, codec, binding, protocol and capacity
+ECONNRESET), the SDKs raise that exchange's error and re-prepare the lane at
+once, with its original capacities, completion mode and preparation timeout.
+They do not wait until Control has closed the failed connection. A Control
+before 1.2.0 refuses the new lane until then: the SDKs wait for that and prepare
+once more. The call that failed returns after that bounded re-preparation (at
+most the lane's preparation timeout). If re-preparation fails, the lane stays
+invalid until an explicit preparation or rebind. Route, codec, binding, protocol and capacity
 failures, and a transaction failure that Control reports in its reply (it then
 closes the connection), are not re-prepared automatically. The late exchange
 is still a failed exchange,
 and the SDKs count re-preparations as `prepared_lane_recoveries` and
 `prepared_lane_recovery_failures`.
+
+A caller that misses its deadline gives the exchange up and closes its
+connection. When the provider runs on the same host, the runtime then treats
+that caller as gone:
+
+- A new connection of the same source and interface is served at once. It does
+  not wait for the closed one, or for an exchange of another caller. While the
+  earlier connection is still open, a second one is refused with `already
+  attached to another live caller connection`.
+- A request that the runtime has not yet given to the provider is dropped. A
+  provider handler that already runs is not stopped: it can still act after the
+  caller gave up, also beside the next request of the same caller. Check the
+  request timestamp in the handler when a late action is not acceptable.
+
+An exchange with a provider on another host, once sent, ends there at its own
+deadline.
+
+Before 1.2.0, the runtime refused the new connection until the closed one was
+cleaned up. That could take as long as the running exchange of another caller,
+for example a Procedure of several seconds, and the retries could use up all
+local Control connections. It could also give the provider a request long after
+the caller gave up. `wait_control_reclaimed` is not a remedy for this: it waits
+for the response lease of a successful `transact_control_result`.
 Follow the public C ABI buffer sizing, copy and borrowed-payload lifetimes.
 Real-time operation requires the documented memory-lock permissions and
 resource budget; preparation failures remain explicit. Application allocation

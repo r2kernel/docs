@@ -42,6 +42,8 @@ For table-oriented lookup, use [API Reference](../reference/api-reference.md).
 | [Thruster Control](../reference/thruster-control.md) | Arming and commanding propellers and jets |
 | [Microphone And Speaker (Preview)](../reference/microphone-and-speaker.md) | Recording without a loss, and playing audio that stops with its consumer |
 | [Articulated Power And Controlled Stop](../reference/articulated-power-and-controlled-stop.md) | Powering an articulated device and confirming that it is at rest |
+| [Gripper Motion (Preview)](../reference/gripper-motion.md) | Moving a gripper to a width and grasping with a limited force |
+| [Localizer Start Pose (Preview)](../reference/localizer-start-pose.md) | Giving a localizer its pose and learning whether it is confirmed |
 
 Use these Reference pages when you need the catalog.
 

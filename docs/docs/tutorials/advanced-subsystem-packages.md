@@ -222,14 +222,15 @@ instances of a reusable controller package.
 
 ## 6. Web Console Management
 
-The Web Console manages the same package contract.
+The Web Console manages the same package contract. In the start page, all of this is on
+the **Packages** page. In the Classic Console, instances are on the **Runtime** page.
 
 - upload a `.tar.gz` or `.tgz` package archive
 - validate and install it
-- launch one or more runtime instances of the installed package from Runtime
+- launch one or more runtime instances of the installed package
 - expose optional static package frontends under `/api/v1/packages/<package-id>/ui/`
 - open package frontends from concrete Runtime instances with instance context
-- stop or restart individual runtime instances from Runtime
+- stop or restart individual runtime instances
 - uninstall managed packages when no runtime instances are running
 
 Install registers the package once. Multiple execution instances are created at

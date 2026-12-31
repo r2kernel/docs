@@ -136,8 +136,9 @@ Authorization: Bearer <api-key>
 X-R2Kernel-API-Key: <api-key>
 ```
 
-Use Settings → Security to create and revoke normal API keys when the configured
-store is readable and writable by the Control service account. Read-only or
+Use Settings → Security or
+[`r2kernel api-key`](robot-commands.md#manage-api-keys) to create and revoke
+normal API keys when the configured store is readable and writable by the Control service account. Read-only or
 unsafe stores are reported explicitly; the Console does not change OS ownership
 or elevate its privileges. API
 keys are displayed once at creation time and are hidden afterwards. If a key is

@@ -244,7 +244,9 @@ the active deployment or package instance and start the next application path.
 
 ## Runtime Graph
 
-Open **Runtime > Graph** in the Web Console while the deployment is running.
+Open the [Classic Console](../operate/web-console-manual.md#classic-console) at
+`/classic.html` and select **Runtime > Graph** while the deployment is running. The
+**Topology** page of the start page shows the same bindings and mounts with less detail.
 Follow the single App binding to `compound.cleaner.platform` and its
 `executor` requirement to `component.cleaner_executor.platform_executor`.
 The executor has seven internal component bindings. In the diagram below,

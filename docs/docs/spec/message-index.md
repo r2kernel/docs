@@ -15,9 +15,11 @@ This page is generated from `spec/messages`. Message schemas contain payload dat
 | `msg.core.linalg.v1` | Dense linear algebra containers used by controller and kinematics API contracts. | 1 |
 | `msg.core.spatial.v1` | Canonical shared spatial message set for base math types, semantic physical quantities, and rigid-body spatial quantities used across robotics domains. | 11 |
 | `msg.diagnostics.health.v1` | Provider-owned health and fault payloads. | 2 |
+| `msg.end_effector.gripper.v1` | **Preview.** Not yet used with a real gripper, so it may still change. Width and force of a gripper with fingers. A width is the free distance between the fingers. A force is the force of one finger on the object, as a force sensor between the fingers shows it, and not the sum of the fingers. A value that the provider does not know is absent. | 6 |
 | `msg.io.analog.timed_output.v1` | Periodic analog output Control request and typed response. | 2 |
 | `msg.io.digital.timed_output.v1` | Periodic digital output Control request and typed response. | 2 |
 | `msg.io.input.v1` | Latest digital and analog input states of one device and source Control messages. | 5 |
+| `msg.localization.initialization.v1` | **Preview.** Not yet used with a real localizer, so it may still change. The pose that a person or an application gives to a localizer, and whether measurements confirmed it. | 4 |
 | `msg.localization.v1` | Localization payload family for self-pose estimation status. | 2 |
 | `msg.locomotion.legged.v1` | Legged locomotion payloads shared by quadruped and humanoid systems. | 10 |
 | `msg.locomotion.mobile_base.v1` | Canonical wheeled mobile-base payload family for platform state, odometry, safety state, and optional differential-drive helpers. | 10 |
@@ -633,6 +635,80 @@ No message description.
 | --- | --- | --- | --- |
 | `fault_code` | `uint32` | no | - |
 
+<a id="msg-end-effector-gripper-v1"></a>
+## `msg.end_effector.gripper.v1`
+
+**Preview.** Not yet used with a real gripper, so it may still change. Width and force of a gripper with fingers. A width is the free distance between the fingers. A force is the force of one finger on the object, as a force sensor between the fingers shows it, and not the sum of the fingers. A value that the provider does not know is absent.
+
+### `MoveGripperGoal`
+
+No message description.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `width_m` | `float64` | yes | - |
+| `speed_mps` | `float64` | no | Absent: the default of the provider. |
+
+### `GraspGoal`
+
+No message description.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `width_m` | `float64` | no | Expected width of the object. Absent when it is not known; every width above the closed gripper then counts as held. |
+| `tolerance_inner_m` | `float64` | no | How much narrower than width_m still counts as held. Only together with width_m. Absent: the default of the provider. |
+| `tolerance_outer_m` | `float64` | no | How much wider than width_m still counts as held. Only together with width_m. Absent: the default of the provider. |
+| `speed_mps` | `float64` | no | Absent: the default of the provider. |
+| `force_n` | `float64` | no | Largest force of one finger on the object. Absent: the default of the provider. |
+
+### `GripperMotionFeedback`
+
+No message description.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `width_m` | `float64` | no | - |
+| `force_n` | `float64` | no | - |
+
+### `GripperMotionResult`
+
+No message description.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `outcome` | `string` | yes | reached or held when the Operation succeeded. Otherwise missed, blocked, stopped, preempted, canceled, fault, or refused. Treat an unknown value as not reached and not held. |
+| `code` | `string` | yes | The reason when refused: invalid_argument, out_of_range, force_not_supported, drive_off, not_ready, fault, or busy. The fault of the provider when the outcome is fault. Empty otherwise. |
+| `detail` | `string` | no | Text for a person. |
+| `width_m` | `float64` | no | Width at the end. |
+| `force_n` | `float64` | no | Force at the end. |
+| `object_held` | `bool` | no | Absent when the provider cannot tell. |
+
+### `GripperMotionState`
+
+One reading of the gripper.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `state` | `string` | yes | idle, moving, holding, fault, or not_ready. holding ends when the object is gone. not_ready is also the state while the drive is off. Treat an unknown value as not_ready. |
+| `width_m` | `float64` | no | - |
+| `force_n` | `float64` | no | - |
+| `force_source` | `string` | no | measured by a force sensor, or estimated, for example from the motor current. Present together with force_n. |
+| `object_held` | `bool` | no | Absent when the provider cannot tell. Absent is not false. |
+| `fault_code` | `string` | no | Present only in state fault. |
+
+### `GripperLimits`
+
+No message description.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `min_width_m` | `float64` | yes | - |
+| `max_width_m` | `float64` | yes | - |
+| `min_speed_mps` | `float64` | no | Absent: every speed above 0. |
+| `max_speed_mps` | `float64` | yes | - |
+| `min_force_n` | `float64` | no | Present only together with max_force_n. |
+| `max_force_n` | `float64` | no | Absent when the provider cannot limit the force. |
+
 <a id="msg-io-analog-timed-output-v1"></a>
 ## `msg.io.analog.timed_output.v1`
 
@@ -750,6 +826,57 @@ Every configured input of the device, read at one time.
 | `observed_at_sync_ns` | `int64` | no | Read time in r2kernel_sync, only with a verified mapping from source_clock. |
 | `digital` | `vector<DigitalInputState>` | yes | - |
 | `analog` | `vector<AnalogInputState>` | yes | - |
+
+<a id="msg-localization-initialization-v1"></a>
+## `msg.localization.initialization.v1`
+
+**Preview.** Not yet used with a real localizer, so it may still change. The pose that a person or an application gives to a localizer, and whether measurements confirmed it.
+
+Imports: `msg.core.spatial.v1`.
+
+### `InitializePoseGoal`
+
+Where the robot stands now.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `frame_id` | `string` | yes | Frame of the provider's port with the semantic map_reference. Another frame is refused, not transformed. |
+| `pose` | `msg.core.spatial/Pose` | yes | Pose of the body frame that the provider localizes, in frame_id. Metres. |
+| `covariance` | `msg.core.spatial/Covariance6x6` | no | Uncertainty of the pose. The order is x, y, z and the rotations about the x, y and z axes, all in frame_id, in metres and radians. Absent: the default of the provider. |
+| `timeout_ms` | `uint32` | no | Time to wait for the confirmation. Absent: the default of the provider. |
+
+### `InitializePoseFeedback`
+
+No message description.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `state` | `string` | yes | As InitializationState.state. |
+| `elapsed_ms` | `uint32` | yes | - |
+
+### `InitializePoseResult`
+
+No message description.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `outcome` | `string` | yes | confirmed when the Operation succeeded. Otherwise not_confirmed, preempted, canceled, fault, or refused. Treat an unknown value as not confirmed. |
+| `code` | `string` | yes | The reason when refused: invalid_argument, invalid_frame, robot_moving, not_ready, fault, or busy. The fault of the provider when the outcome is fault. Empty otherwise. |
+| `detail` | `string` | no | Text for a person. |
+| `applied` | `bool` | yes | The estimate was changed to the given pose. It stays changed without a confirmation. |
+| `pose` | `msg.core.spatial/Pose` | no | The confirmed pose in frame_id. Present only when confirmed. |
+
+### `InitializationState`
+
+No message description.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `state` | `string` | yes | uninitialized, initializing, localized, degraded, lost, or fault. Only localized means that measurements support the pose. Treat an unknown value as not localized. |
+| `frame_id` | `string` | no | Present together with pose. |
+| `pose` | `msg.core.spatial/Pose` | no | The current estimate. Absent when there is none. |
+| `map_id` | `string` | no | - |
+| `fault_code` | `string` | no | Present only in state fault. |
 
 <a id="msg-localization-v1"></a>
 ## `msg.localization.v1`

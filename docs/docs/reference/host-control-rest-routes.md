@@ -30,6 +30,7 @@ These health routes may be unauthenticated when
 | `POST` | `/console/api/v1/auth/logout` | viewer | Clear Console browser/session identity | none |
 | `GET` | `/api/v1/control/security` | admin | Read security configuration and API key metadata | none |
 | `POST` | `/api/v1/control/security/admin-password` | admin | Change the managed admin password | current/new password payload |
+| `GET` | `/api/v1/control/security/api-keys` | admin | List the names and roles of the API keys, without the keys | none |
 | `POST` | `/api/v1/control/security/api-keys` | admin | Create an API key | key name and role payload |
 | `DELETE` | `/api/v1/control/security/api-keys/{key_name}` | admin | Revoke an API key | none |
 

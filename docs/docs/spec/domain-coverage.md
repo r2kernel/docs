@@ -40,6 +40,8 @@ Manipulator support is organized as articulated motion plus manipulator-specific
 | `api.motion.articulated.trajectory.*` | programmed joint-space motion | `move_j`, `stop`, `pause`, `resume` |
 | `api.motion.articulated.power.*` | [drive power of an articulated device](../reference/articulated-power-and-controlled-stop.md) | `enable_joint_drive`, `disable_joint_drive`, `clear_joint_drive_fault`, `joint_drive_state` |
 | `api.motion.controlled_stop.*` | [latched stop with measured rest](../reference/articulated-power-and-controlled-stop.md#controlled-stop), for any motion controller | `begin_controlled_stop`, `controlled_stop_state` |
+| `api.end_effector.gripper.*` | open and close | `open`, `close`, `get_gripper_state` |
+| `api.end_effector.gripper.motion.*` (preview) | [width and force of a gripper](../reference/gripper-motion.md) | `move_gripper`, `grasp_object`, `gripper_motion_state` |
 | `api.motion.manipulator.state.*` | observed tool and task-space state | `tool_pose`, `motion_state`, `tool_settings` |
 | `api.motion.manipulator.velocity.*` | periodic TCP-space control | `tcp_velocity` |
 | `api.motion.manipulator.cartesian.*` | programmed Cartesian motion | `move_l`, `move_c` |
@@ -58,6 +60,8 @@ Manipulator support is organized as articulated motion plus manipulator-specific
 | `component.manipulator.v1` | articulated state, articulated velocity, articulated trajectory, manipulator state, manipulator cartesian, manipulator tooling |
 | `component.articulated.power.v1` | articulated power |
 | `component.controlled_stop.v1` | controlled stop |
+| `component.gripper.v1` | gripper |
+| `component.gripper.motion.v1` | gripper motion (preview) |
 
 ## Mobile Base
 
@@ -73,6 +77,7 @@ For mobile robots, R2Kernel separates locomotion, localization, mapping, and nav
 | `api.locomotion.odometry.*` | mobile-base odometry publication; from v2 every sample names the provider's `reference` and `body` port frames | `odometry` |
 | `api.locomotion.diff_drive.*` | optional differential-drive wheel surface | `wheel_command`, `wheel_state`, `get_diff_drive_kinematics` |
 | `api.localization.*` | self-localization | `pose_estimate`, localization status |
+| `api.localization.initialization.*` (preview) | [start pose of a localizer](../reference/localizer-start-pose.md) | `initialize_pose`, `get_initialization_state` |
 | `api.mapping.*` | map production and publication | `occupancy_map`, `map_state` |
 | `api.navigation.*` | autonomous path/goal execution | `navigate_to_pose`, `follow_path`, `navigation_state` |
 
@@ -86,6 +91,7 @@ For mobile robots, R2Kernel separates locomotion, localization, mapping, and nav
 | `component.mobile_base.localized.v1` | locomotion velocity, mobile-base state, localization |
 | `component.mobile_base.autonomous.v1` | locomotion velocity, mobile-base state, localization, navigation |
 | `component.localizer.v1` | localization |
+| `component.localizer.initialization.v1` | localization, localization initialization (preview) |
 | `component.navigation.v1` | navigation |
 
 ## Gateway Domains

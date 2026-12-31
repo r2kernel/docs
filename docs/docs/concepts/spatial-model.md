@@ -212,7 +212,9 @@ GET /api/v1/control/frames
 GET /api/v1/control/frames/lookup?source=<frame>&target=<frame>
 ```
 
-The Web Console overlays spatial composition on the subsystem cards under
+The **Topology** page of the [Terminal Console](../operate/terminal-console.md#topology-page)
+draws the mounts of a compound with **[ ] Spatial**. The Classic Console, described here,
+shows more detail. It overlays spatial composition on the subsystem cards under
 **Runtime > Graph**. Circular ports and solid lines represent communication
 interfaces. Each card separates the contract-based **System surface** from the
 physical **Spatial surface**. Component and compound cards use the same spatial

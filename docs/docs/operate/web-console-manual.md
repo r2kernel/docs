@@ -4,6 +4,16 @@ The R2Kernel™ Web Console is the browser-facing operations surface for one hos
 control backend. It shows runtime status, resources, packages, specs, diagnostics,
 and configuration from the same HTTP origin as the REST and WebSocket APIs.
 
+It has two forms:
+
+| Form | Address | Use |
+| --- | --- | --- |
+| [Terminal Console](terminal-console.md) | `/`, the start page | the same text pages as `r2kernel console` in a terminal, with mouse and keyboard |
+| [Classic Console](#classic-console) | `/classic.html` | the window-based Console of 1.1.0 and older |
+
+This manual describes the access to both forms, and the Classic Console. For the
+pages, keys and actions of the start page, see [Terminal Console](terminal-console.md).
+
 The Console is not the native transport hot path. Browser traffic enters through
 the control backend facade, while native Event, Control, Procedure, and
 Operation paths remain inside the R2Kernel runtime boundary.
@@ -60,9 +70,31 @@ serve its own static SPA from the control backend or run Host Control APIs
 without serving the bundled Console. Managed package frontends are separate and
 continue to use `/api/v1/packages/<package-id>/ui/`.
 
+## Classic Console
+
+Choose **Classic Console** at the top of the start page, or open `/classic.html`.
+**New Console** leads back. Both forms use the same login and the same settings.
+
+The Classic Console gets no new functions, and a later version will remove it. If
+you miss something in the terminal Console, please
+[report it](https://github.com/r2kernel/r2kernel/issues).
+
+To keep the Classic Console as the start page, set this value and restart Control:
+
+```bash
+r2kernel config set control.frontend.index classic.html
+```
+
+The terminal Console then has the address `/index.html`.
+
+The Classic Console is also the start page when Control runs as root, for example
+in a container, or not on Linux. The terminal Console cannot run there.
+
+The rest of this page describes the Classic Console.
+
 ## Workspace
 
-The Console uses a desktop-style workspace.
+The Classic Console uses a desktop-style workspace.
 
 - open tools from the left launcher
 - keep multiple tools open at the same time
@@ -103,10 +135,14 @@ Important distinction.
 - `Assigned address` is the host identity or reachable federation address.
 - `API host` is the local bind address for product REST and WebSocket endpoints.
 - Console HTTP uses `control.ui_host` (the API host when empty) and
-  `control.ui_port`; native HTTPS uses `control.management_https`.
+  `control.ui_port`; native HTTPS uses `control.management_https`. Overview shows
+  the listener that is open, with `(HTTPS)` when native HTTPS is on.
 
 Use **Open Console** on a peer when an issue must be inspected from that host's
-own control backend.
+own control backend. The link uses the scheme and port of the peer, and with
+native HTTPS a name that its certificate covers. There is no link when the
+Console of the peer listens on loopback only. A peer of 1.1.0 or older names only
+its HTTP port.
 
 ## Resources
 
@@ -174,8 +210,10 @@ text in magenta italics. Edge tooltips and the Spec Dictionary repeat the same
 registry classification, and the graph legend reuses the same icons and colors,
 so a local alias cannot be mistaken for a standard compatibility contract.
 
-Drag the grip in a card's lower-right corner to change its width. Reset layout
-restores both positions and widths. Gateway cards are narrower by default and
+Drag the grip in a card's lower-right corner to change its width. **Auto align**
+restores both positions and widths. The cards of one role stand in one column,
+near the cards that they are connected to. To move the view, drag the background,
+or drag with the middle mouse button from any place. Gateway cards are narrower by default and
 show only the provided interface column because a gateway is a primitive runtime
 boundary and cannot require another subsystem interface.
 
@@ -307,8 +345,8 @@ For browser-facing message details, see
 
 ## Terminal
 
-This section is about the login to the operating system. To control R2Kernel in a
-text terminal or on the page `/webtcli.html`, see
+This section is about the login to the operating system. To control R2Kernel with
+text pages, use the start page of the Web Console, or run `r2kernel console`. See
 [Terminal Console](terminal-console.md).
 
 The optional Terminal has its own menu and an OS login screen; `/terminal.html`

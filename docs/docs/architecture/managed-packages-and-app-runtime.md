@@ -96,6 +96,9 @@ responsibilities.
 | Packages | install, remove, inspect package metadata, discover static UI |
 | Runtime | launch, stop, restart, terminate, inspect lifecycle and bindings |
 
+This is how the Classic Console divides them. In the
+[Terminal Console](../operate/terminal-console.md) the Packages page has both.
+
 A package archive can be uploaded through the Packages page and installed into
 the configured package directory. Runtime then launches one or more package
 instances. Managed package launch still goes through `r2kernel-resourced`; the

@@ -49,6 +49,8 @@ not transport lifecycle.
 | `msg.sensor.force_torque.v1` | the same for raw force and torque samples |
 | `msg.media.audio.v1` (preview) | uncompressed audio blocks, microphone cycles, and speaker playback |
 | `msg.motion.articulated.power.v1`, `msg.motion.controlled_stop.v1` | joint drive power, and a latched stop with measured rest |
+| `msg.end_effector.gripper.v1` (preview) | width and force of a gripper with fingers |
+| `msg.localization.initialization.v1` (preview) | start pose of a localizer and its confirmation |
 | `msg.localization.*`, `msg.mapping.*`, `msg.navigation.*` | estimation and autonomous motion products |
 | `msg.perception.*` | perception queries, detections, and streams |
 

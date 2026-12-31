@@ -9,12 +9,12 @@ see [R2Kernel Releases](https://github.com/r2kernel/r2kernel/releases).
 Runtime bundles target Linux `x86_64` and `aarch64`. The documented installation
 path targets Ubuntu/Debian. macOS and Windows are not runtime deployment targets.
 
-The `aarch64` bundles are not qualified for ARM hardware in general. A test build of
-1.1.0 was run on one Jetson Orin Nano: a fresh installation with system services, a
-reboot, the single-host release tests with Python, C++ and Rust, the two-host release
-tests together with one `x86_64` host, and managed packages that open CAN, UDP and serial
-devices through the resource broker. Upgrades on `aarch64` and other ARM computers were
-not tested.
+The `aarch64` bundles are not qualified for ARM hardware in general. Test builds of
+1.1.0 and 1.2.0 were run on one Jetson Orin Nano: a fresh installation with system
+services, upgrades between these builds, a reboot, the single-host release tests with
+Python, C++ and Rust, the two-host release tests together with one `x86_64` host, and
+managed packages that open CAN, UDP and serial devices through the resource broker.
+Other ARM computers were not tested.
 
 The public subsystem SDKs are Python, C++ and Rust. They follow the same
 validation rules. The [Subsystem SDK Reference](subsystem-sdk-reference.md) lists

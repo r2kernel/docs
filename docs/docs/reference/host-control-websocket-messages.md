@@ -40,6 +40,10 @@ native Event traffic but do not publish native Event samples.
 | `unsubscribe` | `topic` or `topics` | none | Remove one or more Event subscriptions |
 | `clear` | none | none | Remove all subscriptions for the connection |
 
+A connection without any subscription receives the Events of every topic: before its
+first `subscribe`, and again after `clear` or after its last `unsubscribe`. Compare
+`topic` when you need one topic only.
+
 ### Server Messages
 
 | Kind | Fields | Purpose |

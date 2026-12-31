@@ -26,7 +26,7 @@ your R2Kernel release:
 
 ```toml
 [dependencies]
-r2kernel = { git = "https://github.com/r2kernel/sdk.git", tag = "v1.1.0" }
+r2kernel = { git = "https://github.com/r2kernel/sdk.git", tag = "v1.2.0" }
 ```
 
 Cargo then downloads the other crates that the SDK needs. For a site without
@@ -308,7 +308,7 @@ For your own spec files, let the build script make the types:
 
 ```toml
 [build-dependencies]
-r2kernel-build = { git = "https://github.com/r2kernel/sdk.git", tag = "v1.1.0" }
+r2kernel-build = { git = "https://github.com/r2kernel/sdk.git", tag = "v1.2.0" }
 ```
 
 `build.rs`, with the folder that contains `messages/` and `apis/`:
@@ -556,8 +556,12 @@ Two things can still need a change in your program or on your build PC:
   your program must set it.
 - The minimum Rust version can rise in a minor release.
 
-A call for an interface that is a preview itself, such as
-[Platform Actions](../spec/platform-actions.md), can change with this interface.
+A call or a message type for an interface that is a preview itself can change with this
+interface: [Platform Actions](../spec/platform-actions.md),
+[Gripper Motion](../reference/gripper-motion.md),
+[Localizer Start Pose](../reference/localizer-start-pose.md),
+[4D radar](../reference/radar4d-source-control.md), and
+[microphone and speaker](../reference/microphone-and-speaker.md).
 
 These parts are made so that later releases can add to them:
 
